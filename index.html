@@ -712,6 +712,17 @@ function drawWorld(){
  for(const f of flakes)if(!f.z){cx.fillStyle='rgba(255,255,255,.7)';cx.fillRect(f.x|0,f.y|0,1,1)}
  const ox=Math.round(camX),oy=Math.round(camY);
  cx.drawImage(FAC,XA-16-ox,fy(FL)-40-oy);
+ // Bifardo signs on the building itself (the facade fills most of the screen here): billboards between floors + neon blade signs on the sides
+ {const now=performance.now(),blink=((now/350)|0)%2;
+  for(const[k,bx]of[[1,300],[3,120],[5,330],[7,150]]){const x=bx-ox,y=fy(k)-41-oy;if(x>W||x+112<0||y>H||y+26<0)continue;
+   cx.fillStyle=K;cx.fillRect(x-2,y-2,116,30);cx.fillStyle='#f4ecdc';cx.fillRect(x,y,112,26);cx.fillStyle='#c62d4f';cx.fillRect(x,y,112,3);cx.fillRect(x,y+23,112,3);
+   for(let i=4;i<112;i+=9){cx.fillStyle=(blink+(i/9|0))%2?'#ffe7a0':'#8a6a2a';cx.fillRect(x+i,y-4,2,2)}
+   cx.fillStyle=K;cx.fillRect(x+12,y+26,2,6);cx.fillRect(x+98,y+26,2,6);
+   cx.font='8px "Press Start 2P",monospace';cx.textAlign='center';cx.textBaseline='top';cx.fillStyle='#c62d4f';cx.fillText('BIFARDO',x+56,y+6);cx.font='6px "Press Start 2P",monospace';cx.fillStyle='#1e1b1c';cx.fillText('COMO NOS GUSTA.',x+56,y+16)}
+  const L='BIFARDO';for(const[k,sx,side]of[[2,XA-14,0],[4,XB+2,1],[6,XA-14,0]]){const x=sx-ox,y=fy(k)-70-oy;if(x>W||x+14<0||y>H||y+72<0)continue;
+   const on=((now/90+k*7)|0)%37!==0;cx.fillStyle=K;cx.fillRect(x+(side?-2:12),y+8,4,2);cx.fillRect(x+(side?-2:12),y+58,4,2);cx.fillRect(x,y,14,70);cx.fillStyle='#1a1020';cx.fillRect(x+1,y+1,12,68);
+   if(on){cx.fillStyle='rgba(255,61,106,.16)';cx.fillRect(x-3,y-3,20,76)}
+   cx.font='8px "Press Start 2P",monospace';cx.textAlign='center';cx.textBaseline='top';cx.fillStyle=on?'#ff3d6a':'#6a1a2e';for(let i=0;i<7;i++)cx.fillText(L[i],x+7,y+4+i*9)}}
  // street
  const gy=GY-oy;
  if(gy<H){cx.fillStyle='#2a2d3c';cx.fillRect(0,gy-2,W,H);cx.fillStyle='#5b6074';cx.fillRect(0,gy-2,W,10);cx.fillStyle='#7d8399';cx.fillRect(0,gy-2,W,1);cx.fillStyle='#e9eef7';cx.fillRect(0,gy-3,W,1);
