@@ -141,7 +141,7 @@ let obs,picks;
 function buildLevel(){
  obs=SCRIPT.map(([k,t])=>({k,x:dAt(t)+PX,w:OB[k].w,h:OB[k].h,hit:0}));
  picks=SLICES.map(([t,y])=>({k:'slice',x:dAt(t)+PX+OB.trash.w/2,y,got:0}));
- picks.push({k:'bigb',x:dAt(17.7)+PX,y:GROUND-100,got:0});
+ picks.push({k:'bigb',x:dAt(11.5)+PX,y:GROUND-100,got:0});
  for(let t=1.6;t<DUR-1.5;t+=0.9){
   const near=SCRIPT.find(([,s])=>Math.abs(s-t)<0.45), sl=SLICES.find(([s])=>Math.abs(s-t)<0.5);
   if(sl)continue;
@@ -152,8 +152,8 @@ function buildLevel(){
 /* ---------- audio ---------- */
 let AC=null,recDest=null;
 function beep(f,d,type='square',v=.06,slide=0){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;if(slide)o.frequency.linearRampToValueAtTime(f+slide,AC.currentTime+d);g.gain.value=v;g.gain.linearRampToValueAtTime(0,AC.currentTime+d);o.connect(g);g.connect(AC.destination);if(recDest)g.connect(recDest);o.start();o.stop(AC.currentTime+d)}
-const SFX={jump:()=>beep(330,.14,'square',.05,420),fries:()=>{beep(880,.06);setTimeout(()=>beep(1320,.08),60)},slice:()=>{[660,880,1100,1320].forEach((f,i)=>setTimeout(()=>beep(f,.09,'square',.06),i*70))},hit:()=>beep(200,.35,'sawtooth',.07,-150),goal:()=>{[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.18,'square',.06),i*130))},tick:()=>beep(1500,.03,'square',.03)};
-SFX.power=()=>{[523,659,784,1046,1318,1568].forEach((f,i)=>setTimeout(()=>beep(f,.12,'square',.07),i*55))};
+const SFXD={jump:[[0,330,.14,'square',.05,420]],fries:[[0,880,.06,'square',.06,0],[60,1320,.08,'square',.06,0]],slice:[660,880,1100,1320].map((f,i)=>[i*70,f,.09,'square',.06,0]),hit:[[0,200,.35,'sawtooth',.07,-150]],goal:[523,659,784,1046].map((f,i)=>[i*130,f,.18,'square',.06,0]),tick:[[0,1500,.03,'square',.03,0]],power:[523,659,784,1046,1318,1568].map((f,i)=>[i*55,f,.12,'square',.07,0])};
+const SFX={};for(const k in SFXD)SFX[k]=()=>{sndLog(k);for(const[dl,f,d,ty,v,sl]of SFXD[k])dl?setTimeout(()=>beep(f,d,ty,v,sl),dl):beep(f,d,ty,v,sl)};
 /* ---------- pickup effects (stronger for better items) and chiptune music ---------- */
 const FX=[];let shake=0,whiteT=0;
 function burst(x,y,lvl,label){const n=[0,8,18,34][lvl],cols=[[],['#f2b632','#fff1c4'],['#f2b632','#c62d4f','#ffffff'],['#ffe7a0','#f2b632','#c62d4f','#ffffff']][lvl];
@@ -174,11 +174,11 @@ const BASS=[0,0,-4,-4,3,3,-2,-2];
 const MUS={on:0,next:0,step:0,timer:0};
 const noteF=n=>220*Math.pow(2,n/12);
 function tone(f,t,d,type,v){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02)}
-function musicStart(){if(!AC||MUS.on)return;MUS.on=1;MUS.step=0;MUS.next=AC.currentTime+.06;const sd=60/150/4;
+function musicStart(){if(!AC||MUS.on)return;sndLog('mon');MUS.on=1;MUS.step=0;MUS.next=AC.currentTime+.06;const sd=60/150/4;
  MUS.timer=setInterval(()=>{if(!AC)return;while(MUS.next<AC.currentTime+.15){const s=MUS.step%64,m=MEL[s],b=BASS[s>>3];
   if(m!==null)tone(noteF(m),MUS.next,sd*1.6,'square',.026);if(s%2===0)tone(noteF(b-12)*(s%8===4?2:1),MUS.next,sd*1.8,'triangle',.08);if(s%4===0)tone(110,MUS.next,.04,'square',.018);
   MUS.step++;MUS.next+=sd}},25)}
-function musicStop(){MUS.on=0;clearInterval(MUS.timer)}
+function musicStop(){if(MUS.on)sndLog('moff');MUS.on=0;clearInterval(MUS.timer)}
 function iosPlayback(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}}
 
 /* ---------- face input ---------- */
@@ -217,18 +217,21 @@ const RC=document.createElement('canvas');RC.width=720;RC.height=1280;RC.setAttr
 let rec=null,chunks=[],videoBlob=null,recStopAt=0;
 // Main path: WebCodecs H.264 + mp4 muxer, one frame at a time with explicit timestamps (Safari's canvas capture freezes on iPhone).
 const MUX='https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.mjs';
-let MM=null,encOK=null,enc=null,mux=null,tgt=null,t0=0,lastCap=-1,nF=0;
+const AC_=(Q.get('acodec')==='opus'&&DEV)?{e:'opus',m:'opus',sr:48000}:{e:'mp4a.40.2',m:'aac',sr:44100};
+let MM=null,encOK=null,audOK=false,enc=null,mux=null,tgt=null,t0=0,lastCap=-1,nF=0,vch=[],SND=[],recOn=false;
+function sndLog(n){if(recOn)SND.push({t:(performance.now()-t0)/1000,n})}
 async function prepEncoder(){try{MM=await import(MUX)}catch(e){MM=null;return}
  encOK=false;if(!window.VideoEncoder||!window.VideoFrame)return;
- for(const c of['avc1.4d0028','avc1.42e028','avc1.640028','avc1.42001f']){try{const r=await VideoEncoder.isConfigSupported({codec:c,width:720,height:1280,bitrate:3e6,framerate:30});if(r.supported){encOK=c;break}}catch(e){}}}
+ for(const c of['avc1.4d0028','avc1.42e028','avc1.640028','avc1.42001f']){try{const r=await VideoEncoder.isConfigSupported({codec:c,width:720,height:1280,bitrate:3e6,framerate:30});if(r.supported){encOK=c;break}}catch(e){}}
+ try{audOK=!!(window.AudioEncoder&&window.AudioData&&window.OfflineAudioContext&&(await AudioEncoder.isConfigSupported({codec:AC_.e,sampleRate:AC_.sr,numberOfChannels:1,bitrate:96000})).supported)}catch(e){audOK=false}}
 function capture(now){if(!enc||enc.state!=='configured'||(lastCap>=0&&now-lastCap<33)||enc.encodeQueueSize>4)return;lastCap=now;compose();
  try{const f=new VideoFrame(RC,{timestamp:Math.max(0,Math.round((now-t0)*1000))+nF,duration:33333});enc.encode(f,{keyFrame:nF%60===0});f.close();nF++}catch(e){}}
 function pickMime(){if(!window.MediaRecorder)return null;for(const m of['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'])try{if(MediaRecorder.isTypeSupported(m))return m}catch(e){}return ''}
 function recStart(){
  hideShare();videoBlob=null;recStopAt=0;enc=null;
- if(MM&&encOK){try{tgt=new MM.ArrayBufferTarget();mux=new MM.Muxer({target:tgt,video:{codec:'avc',width:720,height:1280,frameRate:30},fastStart:'in-memory',firstTimestampBehavior:'offset'});
-  enc=new VideoEncoder({output:(ch,meta)=>{try{mux.addVideoChunk(ch,meta,ch.timestamp,ch.duration||33333)}catch(e){}},error:e=>{enc=null}});
-  enc.configure({codec:encOK,width:720,height:1280,bitrate:3e6,framerate:30,avc:{format:'avc'}});t0=performance.now();lastCap=-1;nF=0;return}catch(e){enc=null}}
+ if(MM&&encOK){try{vch=[];SND=[];
+  enc=new VideoEncoder({output:(ch,meta)=>{vch.push([ch,meta])},error:e=>{enc=null}});
+  enc.configure({codec:encOK,width:720,height:1280,bitrate:3e6,framerate:30,avc:{format:'avc'}});t0=performance.now();lastCap=-1;nF=0;recOn=true;return}catch(e){enc=null}}
  try{const m=pickMime();if(m===null||!RC.captureStream)return;compose();const st=RC.captureStream(30);
   chunks=[];rec=new MediaRecorder(st,m?{mimeType:m,videoBitsPerSecond:3e6}:{});
   rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
@@ -236,8 +239,27 @@ function recStart(){
   rec.start()}catch(e){rec=null}
 }
 async function recStop(){
- if(enc){const e=enc;enc=null;try{await e.flush();e.close();mux.finalize();videoBlob=new Blob([tgt.buffer],{type:'video/mp4'});showShare()}catch(err){}return}
+ if(enc){const e=enc;enc=null;recOn=false;const dur=(performance.now()-t0)/1000;
+  try{await e.flush();e.close()}catch(err){return}
+  let ach=null;if(audOK){try{ach=await encodeAudio(await renderAudio(dur))}catch(err){ach=null}}
+  const make=withAudio=>{tgt=new MM.ArrayBufferTarget();mux=new MM.Muxer({target:tgt,video:{codec:'avc',width:720,height:1280,frameRate:30},audio:withAudio?{codec:AC_.m,numberOfChannels:1,sampleRate:AC_.sr}:undefined,fastStart:'in-memory',firstTimestampBehavior:'offset'});
+   for(const[ch,meta]of vch)mux.addVideoChunk(ch,meta,ch.timestamp,ch.duration||33333);if(withAudio)for(const[ch,meta]of ach)mux.addAudioChunk(ch,meta);mux.finalize();return new Blob([tgt.buffer],{type:'video/mp4'})};
+  try{videoBlob=make(!!(ach&&ach.length))}catch(err){try{videoBlob=make(false)}catch(e2){videoBlob=null}}
+  vch=[];showShare();return}
  try{if(rec&&rec.state!=='inactive')rec.stop()}catch(e){}}
+// The soundtrack is rebuilt offline from what was played (music on/off + each sound), so the video always has clean sound.
+async function renderAudio(dur){const SR=AC_.sr,oc=new OfflineAudioContext(1,Math.max(1,Math.ceil(dur*SR)),SR),sd=60/150/4;
+ const tn=(f,t,d,type,v,sl)=>{if(t<0||t>dur)return;const o=oc.createOscillator(),g=oc.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(sl)o.frequency.linearRampToValueAtTime(f+sl,t+d);g.gain.setValueAtTime(v*1.4,t);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g);g.connect(oc.destination);o.start(t);o.stop(t+d+.02)};
+ const music=(a,b)=>{let s=0;for(let t=a+.06;t<b;t+=sd,s++){const i=s%64,m=MEL[i],bb=BASS[i>>3];if(m!==null)tn(noteF(m),t,sd*1.6,'square',.026);if(i%2===0)tn(noteF(bb-12)*(i%8===4?2:1),t,sd*1.8,'triangle',.08);if(i%4===0)tn(110,t,.04,'square',.018)}};
+ let on=null;for(const e of SND){if(e.n==='mon')on=e.t;else if(e.n==='moff'){if(on!==null)music(on,e.t);on=null}else if(SFXD[e.n])for(const[dl,f,d,ty,v,sl]of SFXD[e.n])tn(f,e.t+dl/1000,d,ty,v,sl)}
+ if(on!==null)music(on,dur);return await oc.startRendering()}
+async function encodeAudio(buf){const SR=buf.sampleRate,data=buf.getChannelData(0),out=[];let err=null;
+ // Safari's AAC encoder can report a wrong decoder description (WebKit bug 302253): write the standard one for AAC-LC, 44.1 kHz, mono.
+ const fix=meta=>AC_.m==='aac'&&meta&&meta.decoderConfig?{...meta,decoderConfig:{...meta.decoderConfig,codec:'mp4a.40.2',sampleRate:SR,numberOfChannels:1,description:new Uint8Array([0x12,0x08])}}:meta;
+ const ae=new AudioEncoder({output:(ch,meta)=>out.push([ch,fix(meta)]),error:e=>{err=e}});
+ ae.configure({codec:AC_.e,sampleRate:SR,numberOfChannels:1,bitrate:96000});
+ for(let i=0;i<data.length;i+=4096){const n=Math.min(4096,data.length-i),ad=new AudioData({format:'f32-planar',sampleRate:SR,numberOfFrames:n,numberOfChannels:1,timestamp:Math.round(i/SR*1e6),data:data.slice(i,i+n)});ae.encode(ad);ad.close()}
+ await ae.flush();ae.close();if(err)throw err;return out}
 function rtxt(s,x,y,col,sz,al='center'){rx.font=sz+'px "Press Start 2P",monospace';rx.textAlign=al;rx.textBaseline='top';rx.fillStyle='#000';rx.fillText(s,x+4,y+4);rx.fillStyle=col;rx.fillText(s,x,y)}
 function compose(){
  rx.imageSmoothingEnabled=false;rx.fillStyle='#0d1430';rx.fillRect(0,0,720,1280);
@@ -313,7 +335,7 @@ function update(dt,now){
   for(const o of obs){if(o.hit)continue;const sx=o.x-dist;if(sx>W||sx+o.w<0)continue;
    if(sx+2<PX+6&&sx+o.w-2>PX-6&&bot>GROUND-o.h+3&&top<GROUND){o.hit=1;if(inv<=0)hurt()}}
   for(const p of picks){if(p.got)continue;const sx=p.x-dist;
-   if(p.k==='bigb'){if(Math.abs(sx-PX)<12&&p.y+8>=GROUND+py-50&&p.y-8<=GROUND+py-30){p.got=1;big=1;score+=500;SFX.power();flash='¡LA GRAN B.!';flashT=1.6;burst(Math.round(sx),p.y,3,'+500')}continue}
+   if(p.k==='bigb'){if(Math.abs(sx-PX)<12&&p.y+8>=GROUND+py-50&&p.y-8<=GROUND+py){p.got=1;big=1;score+=500;SFX.power();flash='¡LA GRAN B.!';flashT=1.6;burst(Math.round(sx),p.y,3,'+500')}continue}
    if(Math.abs(sx-PX)<11&&Math.abs(p.y-(GROUND+py-22))<22){p.got=1;
    if(p.k==='fries'){fries++;hunger=Math.min(100,hunger+14);score+=50;SFX.fries();burst(Math.round(sx),p.y,1,'+50')}else{slices++;score+=1000;SFX.slice();flash=slices+'/3 PORCIONES';flashT=1.4;burst(Math.round(sx),p.y,2,'+1000')}}}
   score+=Math.round(v*dt*.5);
