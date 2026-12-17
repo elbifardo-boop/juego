@@ -510,7 +510,7 @@ form.addEventListener('submit',async e=>{
 {
 const Q=new URLSearchParams(location.search),DEV=Q.has('dev');
 const cv=document.getElementById('game'),cx=cv.getContext('2d');cx.imageSmoothingEnabled=false;
-const W=320,H=320,DUR=50,WW=640,FH=96,FL=8,GY=FH*FL+140,XA=64,XB=576,SX=104,EX=536,NS=FH/6,STW=NS*8;
+const W=320,H=320,DUR=65,HURRY=15,WW=640,FH=96,FL=8,GY=FH*FL+140,XA=64,XB=576,SX=104,EX=536,NS=FH/6,STW=NS*8;
 const $=i=>document.getElementById(i);
 const IMG={};
 await Promise.all(Object.entries(A).map(([k,s])=>new Promise(r=>{const i=new Image();i.onload=r;i.src=s;IMG[k]=i;})));
@@ -573,8 +573,8 @@ const BASS=[0,0,-4,-4,3,3,-2,-2];
 const MUS={on:0,next:0,step:0,timer:0};
 const noteF=n=>220*Math.pow(2,n/12);
 function tone(f,t,d,type,v){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02)}
-function musicStart(){if(!AC||MUS.on)return;MUS.on=1;MUS.step=0;MUS.next=AC.currentTime+.06;const sd=60/150/4;
- MUS.timer=setInterval(()=>{if(!AC)return;while(MUS.next<AC.currentTime+.15){const s=MUS.step%64,m=MEL[s],b=BASS[s>>3];
+function musicStart(){if(!AC||MUS.on)return;MUS.on=1;MUS.step=0;MUS.next=AC.currentTime+.06;
+ MUS.timer=setInterval(()=>{if(!AC)return;while(MUS.next<AC.currentTime+.15){const sd=60/(MUS.fast?205:150)/4,s=MUS.step%64,m=MEL[s],b=BASS[s>>3];
   if(m!==null)tone(noteF(m),MUS.next,sd*1.6,'square',.026);if(s%2===0)tone(noteF(b-12)*(s%8===4?2:1),MUS.next,sd*1.8,'triangle',.08);if(s%4===0)tone(110,MUS.next,.04,'square',.018);
   MUS.step++;MUS.next+=sd}},25)}
 function musicStop(){MUS.on=0;clearInterval(MUS.timer)}
@@ -640,11 +640,11 @@ function unlockAudio(){if(!AC){try{iosPlayback();AC=new (window.AudioContext||wi
 
 /* ---------- state ---------- */
 const P={x:60,y:GY,vx:0,vy:0,ground:1,face:1,hold:0,inv:0,h:40,duck:0,drop:0};
-let big=0,gotB=0,S='idle',T=0,stT=0,score=0,lives=3,hunger=100,fries=0,combos=0,camX=0,camY=WH0(),flash='',flashT=0,result=null,handle='';
+let hurry=0,big=0,gotB=0,S='idle',T=0,stT=0,score=0,lives=3,hunger=100,fries=0,combos=0,camX=0,camY=WH0(),flash='',flashT=0,result=null,handle='';
 function WH0(){return GY+20-H}
 let hi=0;try{hi=+localStorage.getItem('bifardo_hi_s2b')||0}catch(e){}
 const flakes=Array.from({length:40},()=>({x:Math.random()*W,y:Math.random()*H,s:.5+Math.random()*1.2,z:Math.random()<.3}));
-function reset(){gotB=0;big=0;T=0;score=0;lives=3;hunger=100;fries=0;combos=0;Object.assign(P,{x:60,y:GY,vx:0,vy:0,ground:1,face:1,hold:0,inv:0});
+function reset(){hurry=0;MUS.fast=0;gotB=0;big=0;T=0;score=0;lives=3;hunger=100;fries=0;combos=0;Object.assign(P,{x:60,y:GY,vx:0,vy:0,ground:1,face:1,hold:0,inv:0});
  if(DEV&&Q.get('fl'))P.y=fy(+Q.get('fl')),P.x=+(Q.get('x')||200);build();camY=Math.max(0,Math.min(WH0(),P.y-Math.round(H*.74)))}
 function set(s){S=s;stT=0}
 const hit=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
@@ -699,6 +699,7 @@ function play(dt,press){press=press?1:0;
  hunger-=3*dt;if(hunger<=0){hunger=60;hurt('¡HAMBRE!')}
  if(lives<=0){finish('GAME OVER');return}
  if(hit(box,GOAL)){P.vx=0;set('win');musicStop();SFX.goal();return}
+ if(!hurry&&DUR-T<=HURRY){hurry=1;MUS.fast=1;flash='¡APURATE!';flashT=1.6;[0,140,280].forEach(d=>setTimeout(()=>beep(1046,.09,'square',.06),d))}
  if(T>=DUR){finish('TIME OVER');return}
 }
 function contact(e,box,ex,ey){const eb={x:ex+2,y:ey+1,w:e.w-4,h:e.h-1};if(!hit(box,eb))return;
@@ -770,7 +771,7 @@ function drawJoni(){
 }
 function hud(){
  txt('SCORE',4,4,'#f2b632');txt(String(score).padStart(6,'0'),46,4);
- const tl=Math.max(0,Math.ceil(DUR-T));txt('TIME',W-58,4,'#f2b632');txt(String(tl).padStart(2,'0'),W-20,4,tl<=10&&((performance.now()/250)|0)%2?'#ff5d7a':'#f4ecdc');
+ const tl=Math.max(0,Math.ceil(DUR-T));txt('TIME',W-58,4,'#f2b632');txt(String(tl).padStart(2,'0'),W-20,4,tl<=HURRY?(tl<=5&&((performance.now()/250)|0)%2?'#ffffff':'#ff3d6a'):'#f4ecdc');if(tl<=HURRY&&S==='play'){cx.fillStyle='#ff3d6a';cx.fillRect(W-62,13,58,2)}
  for(let i=0;i<3;i++){cx.globalAlpha=i<lives?1:.25;cx.drawImage(SPR.life,4+i*11,16)}cx.globalAlpha=1;
  txt('HUNGRY',42,16,'#f4ecdc','left',6);cx.fillStyle='#000';cx.fillRect(80,15,62,8);cx.fillStyle=hunger<30?'#ff5d7a':'#58b04a';cx.fillRect(81,16,Math.round(60*hunger/100),6);
  const fl=Math.max(0,Math.min(FL,Math.floor((GY-P.y+4)/FH)));txt('PISO '+fl+'/'+FL,W-4,16,'#f4ecdc','right',6);
