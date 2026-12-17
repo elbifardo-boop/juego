@@ -152,7 +152,7 @@ function buildLevel(){
  picks.push({k:'bigb',x:dAt(11.5)+PX,y:GROUND-100,got:0});
  for(let t=1.6;t<DUR-1.5;t+=0.9){
   const near=SCRIPT.find(([,s])=>Math.abs(s-t)<0.45), sl=SLICES.find(([s])=>Math.abs(s-t)<0.5);
-  if(sl)continue;
+  if(sl||dAt(t)>GOAL-30)continue;
   picks.push({k:'fries',x:dAt(t)+PX,y:near?GROUND-OB[near[0]].h-22:GROUND-12,got:0});
  }
 }
@@ -325,11 +325,11 @@ function goStage2(){musicStop();hideShare();recStop();try{video.srcObject&&video
  document.getElementById('below').hidden=true;document.getElementById('pad').hidden=false;document.getElementById('hint').hidden=false;window.__stage=2;window.STAGE2_start&&window.STAGE2_start(handle)}
 
 /* ---------- state ---------- */
-let big=0,gotB=0,S='boot',T=0,stT=0,dist=0,score=0,lives=3,hunger=100,slices=0,fries=0,py=0,vy=0,hold=0,stun=0,inv=0,flash='',flashT=0,endT=0,result=null,canRestart=0,pxShow=PX;
+let hits=0,lost=0,big=0,gotB=0,S='boot',T=0,stT=0,dist=0,score=0,lives=3,hunger=100,slices=0,fries=0,py=0,vy=0,hold=0,stun=0,inv=0,flash='',flashT=0,endT=0,result=null,canRestart=0,pxShow=PX;
 let hi=0;try{hi=+localStorage.getItem('bifardo_hi')||0}catch(e){}
 let handle='';
 const flakes=Array.from({length:46},()=>({x:Math.random()*W,y:Math.random()*H,s:.5+Math.random()*1.2,z:Math.random()<.3}));
-function reset(){gotB=0;big=DEV&&Q.has('big')?1:0;T=0;dist=0;score=0;lives=3;hunger=100;slices=0;fries=0;py=0;vy=0;hold=0;stun=0;inv=0;pxShow=PX;buildLevel();}
+function reset(){gotB=0;hits=0;lost=0;big=DEV&&Q.has('big')?1:0;T=0;dist=0;score=0;lives=3;hunger=100;slices=0;fries=0;py=0;vy=0;hold=0;stun=0;inv=0;pxShow=PX;buildLevel();}
 function set(s){S=s;stT=0}
 
 /* ---------- autopilot (dev only) ---------- */
@@ -391,7 +391,7 @@ function update(dt,now){
  if(S==='eat'){if(stT>4){const bonus=Math.max(0,Math.ceil(DUR-T))*100+lives*500;finish('CLEAR',bonus)}return}
  if(S==='result'||S==='over'){countUp(dt);if(!result.panel&&stT>result.delay+.2)showShare(0);return}
 }
-function hurt(why){if(big){big=0;stun=.3;inv=1.6;SFX.hit();flash='¡TE SALVÓ LA B!';flashT=1.2;return}lives--;stun=.7;inv=1.6;SFX.hit();if(why){flash=why;flashT=1.2}}
+function hurt(why){if(big){big=0;stun=.3;inv=1.6;SFX.hit();flash='¡TE SALVÓ LA B!';flashT=1.2;return}lives--;stun=.7;inv=1.6;SFX.hit();{const pen=Math.min(score,300);score-=pen;hits++;lost+=pen;if(pen)FX.push({txt:'-'+pen,x:PX,y:GROUND+py-52,t:0,life:1.1,sz:10,c:'#ff5d7a'})}if(why){flash=why;flashT=1.2}}
 // PREMIOS (valores de ejemplo, a confirmar): % OFF según el puntaje del STAGE 1, y extra si comparte la story etiquetando a @elbifardo.
 const PRIZES=[[6000,15],[3000,10],[0,5]];
 // Reclamos: Google Form -> planilla 'Bifardo juego - premios y ranking' (Drive de elbifardo)
@@ -400,7 +400,7 @@ const prizeFor=s=>{for(const[min,off]of PRIZES)if(s>=min)return off;return 0};
 function countUp(dt){const r=result;if(!r||r.done)return;r.ct+=dt;if(r.ct<r.delay)return;
  const k=Math.min(1,(r.ct-r.delay)/r.dur);r.shown=Math.round(score*(1-Math.pow(1-k,2)));
  r.tick-=dt;if(r.tick<=0&&k<1){r.tick=.065;SFX.coin()}if(k>=1){r.done=1;r.shown=score;SFX.ding()}}
-function finish(kind,bonus=0){musicStop();score+=bonus;result={kind,bonus};result.shown=0;result.ct=0;result.tick=0;result.done=score<=0?1:0;result.delay=kind==='CLEAR'?1:1.1;result.dur=Math.min(2.2,Math.max(.9,score/4000));if(kind==='CLEAR')SFX.win();else SFX.over();const nh=score>hi;if(nh){hi=score;try{localStorage.setItem('bifardo_hi',hi)}catch(e){}}result.newHi=nh;set(kind==='CLEAR'?'result':'over');recStopAt=performance.now()+(result.delay+result.dur+2.4)*1000;if(!FACE)snapFace()}
+function finish(kind,bonus=0){musicStop();score+=bonus;result={kind,bonus};result.shown=0;result.ct=0;result.tick=0;result.done=score<=0?1:0;result.delay=kind==='CLEAR'?1:1.1;result.dur=Math.min(2.2,Math.max(.9,score/4000));if(kind==='CLEAR')SFX.win();else SFX.over();const nh=score>hi;if(nh){hi=score;try{localStorage.setItem('bifardo_hi',hi)}catch(e){}}result.newHi=nh;set(kind==='CLEAR'?'result':'over');recStopAt=performance.now()+(result.delay+result.dur+5.5)*1000;if(!FACE)snapFace()}
 
 /* ---------- draw ---------- */
 let TX=null;
@@ -522,7 +522,7 @@ function drawResult(bl){
  if(c)txt('BONUS +'+result.bonus,250,80,'#58b04a','right',6);
  txt('HI-SCORE',70,92,'#f2b632');txt(result.done?String(hi).padStart(6,'0'):'------',250,92,result.newHi&&bl?'#c62d4f':'#f4ecdc','right');
  txt('HAMBURGUESAS '+slices+'/3 · PAPAS '+fries,W/2,108,'#f4ecdc','center',6);
- txt('LA GRAN B.: '+(gotB?'SÍ':'NO'),W/2,120,gotB?'#f2b632':'#8d93b5','center',6);
+ txt('LA GRAN B.: '+(gotB?'SÍ':'NO')+' · CHOQUES: '+hits+(lost?' (-'+lost+')':''),W/2,120,gotB?'#f2b632':'#8d93b5','center',6);
  if(result.done){const off=prizeFor(score);txt('PREMIO: '+off+'% OFF',W/2,132,'#58b04a','center',8);txt('COMPARTIENDO TU STORY',W/2,144,'#f4ecdc','center',6)}
  if(stT>Math.max(2.8,result.delay+result.dur+.3)){}
 }
