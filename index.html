@@ -289,12 +289,14 @@ function compose(){
  rx.imageSmoothingEnabled=false;rx.fillStyle='#0d1430';rx.fillRect(0,0,720,1280);
  rtxt('BIFARDO',360,176,'#c62d4f',64);rtxt('LA GRAN B.',360,262,'#f2b632',18);
  rx.fillStyle='#c62d4f';rx.fillRect(0,332,720,4);rx.drawImage(cv,0,336,720,405);if((S==='result'||S==='over')&&result){TX={c:rx,k:720/W,oy:336,min:17};try{drawResult(lastBl)}finally{TX=null}}rx.fillRect(0,741,720,4);
- const vw=video.videoWidth,vh=video.videoHeight,D=224,cxo=720-28-D/2,cyo=886;
- rx.fillStyle='#c62d4f';rx.beginPath();rx.arc(cxo,cyo,D/2+12,0,6.2832);rx.fill();rx.fillStyle='#000';rx.beginPath();rx.arc(cxo,cyo,D/2+6,0,6.2832);rx.fill();
- if(vw&&vh){const s=Math.max(D/vw,D/vh),sw=D/s,sh=D/s;rx.save();rx.beginPath();rx.arc(cxo,cyo,D/2,0,6.2832);rx.clip();rx.translate(cxo+D/2,cyo-D/2);rx.scale(-1,1);rx.imageSmoothingEnabled=true;rx.drawImage(video,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,D,D);rx.restore()}
- if(result&&result.done){const j=IMG.win,bob=Math.abs(Math.sin(performance.now()/180))*14;rx.imageSmoothingEnabled=false;rx.drawImage(j,24,772-bob,j.width*3,j.height*3);
-  rtxt('JUGANDO GANÉ',122,784,'#f4ecdc',15,'left');rtxt(prizeFor(score)+'% OFF',122,810,'#58b04a',40,'left');rtxt('EN MI PRÓXIMO PEDIDO',122,864,'#f4ecdc',14,'left')}
- rtxt('PLAYER 1 · '+(handle||''),40,940,'#f4ecdc',16,'left');
+ const big=result&&result.done&&(result.doneAt=result.doneAt||performance.now(),performance.now()-result.doneAt>900);
+ if(!big){const vw=video.videoWidth,vh=video.videoHeight,D=224,cxo=720-28-D/2,cyo=886;
+  rx.fillStyle='#c62d4f';rx.beginPath();rx.arc(cxo,cyo,D/2+12,0,6.2832);rx.fill();rx.fillStyle='#000';rx.beginPath();rx.arc(cxo,cyo,D/2+6,0,6.2832);rx.fill();
+  if(vw&&vh){const s=Math.max(D/vw,D/vh),sw=D/s,sh=D/s;rx.save();rx.beginPath();rx.arc(cxo,cyo,D/2,0,6.2832);rx.clip();rx.translate(cxo+D/2,cyo-D/2);rx.scale(-1,1);rx.imageSmoothingEnabled=true;rx.drawImage(video,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,D,D);rx.restore()}
+  rtxt('PLAYER 1 · '+(handle||''),40,940,'#f4ecdc',16,'left')}
+ else{const j=IMG.win,bob=Math.abs(Math.sin(performance.now()/180))*16,k=Math.min(1,(performance.now()-result.doneAt-900)/250),z=.6+.4*k;rx.imageSmoothingEnabled=false;rx.drawImage(j,64,776-bob,j.width*4,j.height*4);
+  rx.save();rx.translate(196,770);rx.scale(z,z);rtxt('JUGANDO GANÉ',0,12,'#f4ecdc',22,'left');rtxt(prizeFor(score)+'% OFF',0,46,'#58b04a',64,'left');rtxt('EN MI PRÓXIMO PEDIDO',0,128,'#f4ecdc',20,'left');rx.restore();
+  rtxt('PLAYER 1 · '+(handle||''),360,970,'#f2b632',16)}
  rtxt('JUGÁ VOS:',360,1036,'#f2b632',24);rtxt('ENCONTRÁ EL LINK EN EL FEED',360,1076,'#f4ecdc',18);rtxt('DE @ELBIFARDO',360,1104,'#f4ecdc',18);
 }
 const sh=document.getElementById('share');
