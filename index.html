@@ -80,6 +80,7 @@ header span{color:var(--mus);font-size:9px}
 #start input{width:100%;font:16px "Press Start 2P",monospace;padding:12px;background:#000;color:var(--ink);border:3px solid var(--dim);outline:none}
 #start input:focus{border-color:var(--mus)}
 #start button{margin-top:18px;width:100%;min-height:52px;font:14px "Press Start 2P",monospace;background:var(--red);color:#fff;border:3px solid #000;box-shadow:4px 4px 0 #000;cursor:pointer}
+#outBtn[hidden]{display:none!important}
 #start button:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #000}
 #msg{font-size:9px;min-height:2em;margin-top:16px;color:var(--mus)}
 #start small{display:block;margin-top:14px;color:var(--dim);font-size:7px;line-height:1.8}
@@ -91,10 +92,11 @@ header span{color:var(--mus);font-size:9px}
 #shareBtn{background:var(--red);color:#fff}#s2Btn{background:var(--mus);color:#000}#s2Btn[hidden]{display:none}#saveBtn{background:#2a335e;color:var(--ink)}
 #share p{margin:0;font-size:8px;line-height:1.8;color:var(--mus);text-align:center}
 </style>
-<div id="share" hidden><p>TU PARTIDA YA ESTÁ GRABADA. SUBILA A TU STORY Y ETIQUETÁ A @ELBIFARDO.</p><button id="shareBtn" type="button">COMPARTIR EN TU STORY</button><button id="saveBtn" type="button">GUARDAR VIDEO</button><button id="s2Btn" type="button" hidden>JUGAR STAGE 2 ▶</button></div>
+<div id="share" hidden><p id="shareTxt">TU PARTIDA YA ESTÁ GRABADA. SUBILA A TU STORY Y ETIQUETÁ A @ELBIFARDO.</p><button id="shareBtn" type="button">COMPARTIR EN TU STORY</button><button id="saveBtn" type="button">GUARDAR VIDEO</button><button id="s2Btn" type="button" hidden>JUGAR STAGE 2 ▶</button></div>
 <div id="start"><form id="form">
   <h1>BIFARDO</h1><h2>STAGE 1 · NEW YORK</h2>
   <label for="ig">TU @ DE INSTAGRAM</label>
+  <p id="igNote" style="margin:0 0 10px;font-size:8px;line-height:1.8;color:#f2b632;text-align:left">PONÉ TU USUARIO REAL: ASÍ TE CONTACTAMOS POR LOS PREMIOS QUE GANES. SI PONÉS UNO FALSO, AUNQUE GANES, NO TENEMOS FORMA DE ENCONTRARTE.</p>
   <input id="ig" name="ig" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@tuusuario" maxlength="31">
   <button id="go" type="submit">JUGAR</button>
   <div id="msg"></div>
@@ -283,17 +285,16 @@ async function encodeAudio(buf){const SR=buf.sampleRate,data=buf.getChannelData(
 function rtxt(s,x,y,col,sz,al='center'){rx.font=sz+'px "Press Start 2P",monospace';rx.textAlign=al;rx.textBaseline='top';rx.fillStyle='#000';rx.fillText(s,x+4,y+4);rx.fillStyle=col;rx.fillText(s,x,y)}
 function compose(){
  rx.imageSmoothingEnabled=false;rx.fillStyle='#0d1430';rx.fillRect(0,0,720,1280);
- rtxt('BIFARDO',360,48,'#c62d4f',44);rtxt('LA GRAN B.',360,108,'#f2b632',18);
- rx.fillStyle='#c62d4f';rx.fillRect(0,150,720,6);rx.drawImage(cv,0,156,720,405);rx.fillRect(0,561,720,6);
- const vw=video.videoWidth,vh=video.videoHeight,bx=70,by=600,bw=580,bh=520;
- rx.fillStyle='#000';rx.fillRect(bx-8,by-8,bw+16,bh+16);
- if(vw&&vh){const s=Math.max(bw/vw,bh/vh),sw=bw/s,sh=bh/s;rx.save();rx.beginPath();rx.rect(bx,by,bw,bh);rx.clip();rx.translate(bx+bw,by);rx.scale(-1,1);rx.imageSmoothingEnabled=true;rx.drawImage(video,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,bw,bh);rx.restore()}
- rx.fillStyle='#f2b632';rx.fillRect(bx,by+bh-14,Math.min(1,mouth)*bw,14);
- rtxt('PLAYER 1 · '+(handle||''),360,1150,'#f4ecdc',18);
- rtxt('JUGÁ VOS · @ELBIFARDO',360,1200,'#f2b632',22);
+ rtxt('BIFARDO',360,200,'#c62d4f',40);rtxt('LA GRAN B.',360,256,'#f2b632',14);
+ rx.fillStyle='#c62d4f';rx.fillRect(0,332,720,4);rx.drawImage(cv,0,336,720,405);rx.fillRect(0,741,720,4);
+ const vw=video.videoWidth,vh=video.videoHeight,D=224,cxo=720-28-D/2,cyo=644+D/2;
+ rx.fillStyle='#c62d4f';rx.beginPath();rx.arc(cxo,cyo,D/2+12,0,6.2832);rx.fill();rx.fillStyle='#000';rx.beginPath();rx.arc(cxo,cyo,D/2+6,0,6.2832);rx.fill();
+ if(vw&&vh){const s=Math.max(D/vw,D/vh),sw=D/s,sh=D/s;rx.save();rx.beginPath();rx.arc(cxo,cyo,D/2,0,6.2832);rx.clip();rx.translate(cxo+D/2,cyo-D/2);rx.scale(-1,1);rx.imageSmoothingEnabled=true;rx.drawImage(video,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,D,D);rx.restore()}
+ rtxt('PLAYER 1 · '+(handle||''),360,910,'#f4ecdc',14);
+ rtxt('JUGÁ VOS · @ELBIFARDO',360,950,'#f2b632',18);
 }
 const sh=document.getElementById('share');
-function showShare(){if(videoBlob&&videoBlob.size>2000){sh.hidden=false;document.getElementById('s2Btn').hidden=!(result&&result.kind==='CLEAR')}}
+function showShare(){if(videoBlob&&videoBlob.size>2000){const off=prizeFor(score);document.getElementById('shareTxt').textContent='GANASTE '+off+'% OFF. SUBÍ TU PARTIDA A TU STORY ETIQUETANDO A @ELBIFARDO Y SUMÁ '+SHARE_EXTRA+'% MÁS: TE ESCRIBIMOS A '+(handle||'TU @')+' POR INSTAGRAM.';sh.hidden=false;document.getElementById('s2Btn').hidden=!(result&&result.kind==='CLEAR')}}
 function hideShare(){sh.hidden=true}
 async function shareVideo(){if(!videoBlob)return;const ext=videoBlob.type.includes('mp4')?'mp4':'webm',f=new File([videoBlob],'bifardo-stage1.'+ext,{type:videoBlob.type});
  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}
@@ -369,6 +370,9 @@ function update(dt,now){
  if(S==='result'||S==='over'){countUp(dt);if(pressed&&stT>Math.max(2.8,result.delay+result.dur+.3)){if(S==='result'){goStage2();return}reset();set('ready');SFX.tick();recStart();musicStart()}return}
 }
 function hurt(why){if(big){big=0;stun=.3;inv=1.6;SFX.hit();flash='¡TE SALVÓ LA B!';flashT=1.2;return}lives--;stun=.7;inv=1.6;SFX.hit();if(why){flash=why;flashT=1.2}}
+// PREMIOS (valores de ejemplo, a confirmar): % OFF según el puntaje del STAGE 1, y extra si comparte la story etiquetando a @elbifardo.
+const PRIZES=[[6000,15],[3000,10],[0,5]],SHARE_EXTRA=5;
+const prizeFor=s=>{for(const[min,off]of PRIZES)if(s>=min)return off;return 0};
 function countUp(dt){const r=result;if(!r||r.done)return;r.ct+=dt;if(r.ct<r.delay)return;
  const k=Math.min(1,(r.ct-r.delay)/r.dur);r.shown=Math.round(score*(1-Math.pow(1-k,2)));
  r.tick-=dt;if(r.tick<=0&&k<1){r.tick=.065;SFX.coin()}if(k>=1){r.done=1;r.shown=score;SFX.ding()}}
@@ -479,7 +483,7 @@ function drawEat(){
  fwDraw();fxDraw();
 }
 function drawResult(bl){
- panel(29,149);const c=result.kind==='CLEAR';
+ panel(29,151);const c=result.kind==='CLEAR';
  txt(c?'STAGE CLEAR':result.kind,W/2,36,c?'#f2b632':'#ff5d7a','center',12);
  txt('PLAYER 1 · '+(handle||'@?'),W/2,54,'#f4ecdc','center',6);
  txt('SCORE',70,68,'#f2b632');txt(String(result.shown).padStart(6,'0'),250,68,result.done?'#f4ecdc':'#ffe7a0','right');
@@ -487,7 +491,8 @@ function drawResult(bl){
  txt('HI-SCORE',70,92,'#f2b632');txt(result.done?String(hi).padStart(6,'0'):'------',250,92,result.newHi&&bl?'#c62d4f':'#f4ecdc','right');
  txt('HAMBURGUESAS '+slices+'/3 · PAPAS '+fries,W/2,108,'#f4ecdc','center',6);
  txt('LA GRAN B.: '+(gotB?'SÍ':'NO'),W/2,120,gotB?'#f2b632':'#8d93b5','center',6);
- if(stT>Math.max(2.8,result.delay+result.dur+.3)){txt(c?'STAGE 2 ▶':'CONTINUE? ▶',W/2,138,'#f4ecdc','center');if(bl)txt('ABRÍ LA BOCA',W/2,154,'#f2b632','center',6)}
+ if(result.done){const off=prizeFor(score);txt('PREMIO: '+off+'% OFF',W/2,132,'#58b04a','center',8);txt('+'+SHARE_EXTRA+'% SI COMPARTÍS LA STORY',W/2,144,'#f4ecdc','center',6)}
+ if(stT>Math.max(2.8,result.delay+result.dur+.3)){txt(c?'STAGE 2 ▶':'CONTINUE? ▶',W/2,156,'#f4ecdc','center');if(bl)txt('ABRÍ LA BOCA',W/2,168,'#f2b632','center',6)}
 }
 
 /* ---------- loop ---------- */
