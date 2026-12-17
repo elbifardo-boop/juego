@@ -89,11 +89,11 @@ header span{color:var(--mus);font-size:9px}
 #share{position:fixed;left:0;right:0;bottom:0;z-index:4;background:#05081a;border-top:3px solid var(--red);padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:grid;gap:10px;max-width:560px;margin:0 auto}
 #share[hidden]{display:none}
 #share button{min-height:52px;font:12px "Press Start 2P",monospace;border:3px solid #000;box-shadow:4px 4px 0 #000;cursor:pointer}
-#shareBtn{background:var(--red);color:#fff}#s2Btn{background:var(--mus);color:#000}#s2Btn.skip{background:#2a335e;color:#8d93b5;font-size:9px!important;line-height:1.6}#s2Btn[hidden]{display:none}#saveBtn{background:#2a335e;color:var(--ink)}
+#shareBtn{background:var(--red);color:#fff}#againBtn{background:#2a335e;color:var(--ink)}#s2Btn{background:var(--mus);color:#000}#s2Btn.skip{background:#2a335e;color:#8d93b5;font-size:9px!important;line-height:1.6}#s2Btn[hidden]{display:none}#saveBtn{background:#2a335e;color:var(--ink)}
 #claimBtn{background:#58b04a;color:#000}#claimBtn[disabled]{opacity:.6}#waBtn{display:block;min-height:52px;padding:16px 10px;font:12px 'Press Start 2P',monospace;background:#25d366;color:#000;border:3px solid #000;box-shadow:4px 4px 0 #000;text-decoration:none;text-align:center}#waBtn[hidden],#claimBtn[hidden],#claimCode[hidden],#shareBtn[hidden],#saveBtn[hidden]{display:none!important}#claimCode{white-space:pre-line;font-size:14px!important;color:#f4ecdc!important;letter-spacing:2px}
 #share p{margin:0;font-size:8px;line-height:1.8;color:var(--mus);text-align:center}
 </style>
-<div id="share" hidden><p id="shareTxt">TU PARTIDA YA ESTÁ GRABADA. SUBILA A TU STORY Y ETIQUETÁ A @ELBIFARDO.</p><button id="claimBtn" type="button">RECLAMAR PREMIO</button><p id="claimCode" hidden></p><a id="waBtn" hidden target="_blank" rel="noopener">AVISAR POR WHATSAPP</a><button id="shareBtn" type="button">COMPARTIR EN TU STORY</button><button id="saveBtn" type="button">GUARDAR VIDEO</button><button id="s2Btn" type="button" hidden>JUGAR STAGE 2 ▶</button></div>
+<div id="share" hidden><p id="shareTxt">TU PARTIDA YA ESTÁ GRABADA. SUBILA A TU STORY Y ETIQUETÁ A @ELBIFARDO.</p><button id="claimBtn" type="button">RECLAMAR PREMIO</button><p id="claimCode" hidden></p><a id="waBtn" hidden target="_blank" rel="noopener">AVISAR POR WHATSAPP</a><button id="shareBtn" type="button">COMPARTIR EN TU STORY</button><button id="saveBtn" type="button">GUARDAR VIDEO</button><button id="againBtn" type="button">VOLVER A JUGAR STAGE 1</button><button id="s2Btn" type="button" hidden>JUGAR STAGE 2 ▶</button></div>
 <div id="start"><form id="form">
   <h1>BIFARDO</h1><h2>STAGE 1 · NEW YORK</h2>
   <label for="ig">TU @ DE INSTAGRAM</label>
@@ -304,7 +304,8 @@ async function shareVideo(){if(!videoBlob)return;const ext=videoBlob.type.includ
  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}
  saveVideo()}
 function saveVideo(){if(!videoBlob)return;const a=document.createElement('a');a.href=URL.createObjectURL(videoBlob);a.download='bifardo-stage1.'+(videoBlob.type.includes('mp4')?'mp4':'webm');document.body.appendChild(a);a.click();a.remove()}
-document.getElementById('shareBtn').addEventListener('click',shareVideo);document.getElementById('claimBtn').addEventListener('click',claim);document.getElementById('s2Btn').addEventListener('click',()=>goStage2());document.getElementById('saveBtn').addEventListener('click',saveVideo);
+document.getElementById('shareBtn').addEventListener('click',shareVideo);document.getElementById('claimBtn').addEventListener('click',claim);document.getElementById('againBtn').addEventListener('click',playAgain);document.getElementById('s2Btn').addEventListener('click',()=>goStage2());document.getElementById('saveBtn').addEventListener('click',saveVideo);
+function playAgain(){hideShare();reset();set('ready');SFX.tick();recStart();musicStart()}
 function goStage2(){musicStop();hideShare();recStop();try{video.srcObject&&video.srcObject.getTracks().forEach(t=>t.stop())}catch(e){}
  document.getElementById('below').hidden=true;document.getElementById('pad').hidden=false;document.getElementById('hint').hidden=false;window.__stage=2;window.STAGE2_start&&window.STAGE2_start(handle)}
 
@@ -371,7 +372,7 @@ function update(dt,now){
  }
  if(S==='walkin'){pxShow=PX+Math.min(1,stT/1.3)*(SHOP_X-GOAL+27-PX);if(stT>1.8){set('eat');fwShow(fwRandom(5,2.2,.55,30,290,55,115))}return}
  if(S==='eat'){if(stT>5.2){const bonus=Math.max(0,Math.ceil(DUR-T))*100+lives*500;finish('CLEAR',bonus)}return}
- if(S==='result'||S==='over'){countUp(dt);if(pressed&&stT>Math.max(2.8,result.delay+result.dur+.3)){if(S==='result')return;reset();set('ready');SFX.tick();recStart();musicStart()}return}
+ if(S==='result'||S==='over'){countUp(dt);return}
 }
 function hurt(why){if(big){big=0;stun=.3;inv=1.6;SFX.hit();flash='¡TE SALVÓ LA B!';flashT=1.2;return}lives--;stun=.7;inv=1.6;SFX.hit();if(why){flash=why;flashT=1.2}}
 // PREMIOS (valores de ejemplo, a confirmar): % OFF según el puntaje del STAGE 1, y extra si comparte la story etiquetando a @elbifardo.
@@ -498,7 +499,7 @@ function drawResult(bl){
  txt('HAMBURGUESAS '+slices+'/3 · PAPAS '+fries,W/2,108,'#f4ecdc','center',6);
  txt('LA GRAN B.: '+(gotB?'SÍ':'NO'),W/2,120,gotB?'#f2b632':'#8d93b5','center',6);
  if(result.done){const off=prizeFor(score);txt('CON STORY: '+off+'% OFF',W/2,132,'#58b04a','center',8);txt('SIN STORY: '+SODA,W/2,144,'#f4ecdc','center',6)}
- if(stT>Math.max(2.8,result.delay+result.dur+.3)){if(c){if(bl)txt('▼ RECLAMÁ TU PREMIO ABAJO ▼',W/2,160,'#f2b632','center',6)}else{txt('CONTINUE? ▶',W/2,156,'#f4ecdc','center');if(bl)txt('ABRÍ LA BOCA',W/2,168,'#f2b632','center',6)}}
+ if(stT>Math.max(2.8,result.delay+result.dur+.3)){if(bl)txt('▼ RECLAMÁ TU PREMIO ABAJO ▼',W/2,160,'#f2b632','center',6)}
 }
 
 /* ---------- loop ---------- */
