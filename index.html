@@ -29,6 +29,7 @@ header span{color:var(--mus);font-size:9px}
 
 <style>
 #below{display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);gap:12px;padding:14px 12px;align-items:start}
+#cambox.snap{box-shadow:0 0 0 4px #f2b632;animation:snapb .5s steps(2) infinite}@keyframes snapb{50%{box-shadow:0 0 0 4px #58b04a}}
 #cambox{position:relative;aspect-ratio:3/4;background:#05081a;border:3px solid #000;box-shadow:0 0 0 2px var(--dim);overflow:hidden}
 #cam{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
 #meter{position:absolute;left:6px;right:6px;bottom:6px;height:10px;background:#000;border:2px solid #000}
@@ -206,7 +207,7 @@ function musicStop(){if(MUS.on)sndLog('moff');MUS.on=0;clearInterval(MUS.timer)}
 function iosPlayback(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}}
 
 /* ---------- face input ---------- */
-let mouth=0,faceSeen=0,lastFace=0,landmarker=null,video=$('cam');
+let smile=0,smileT=0,mouth=0,faceSeen=0,lastFace=0,landmarker=null,video=$('cam');
 const OPEN=.26,CLOSE=.13;let WIDE=.38,peak=.5,open=false,wide=false;const markU=document.querySelector('#meter u');
 const meterI=document.querySelector('#meter i');document.querySelector('#meter b').style.left=OPEN*100+'%';
 async function startCamera(){
@@ -231,7 +232,7 @@ function readFace(now){
  if(!landmarker||video.readyState<2||video.currentTime===lastVT)return;
  lastVT=video.currentTime;
  const r=landmarker.detectForVideo(video,now),bs=r.faceBlendshapes&&r.faceBlendshapes[0];
- if(bs){const j=bs.categories.find(c=>c.categoryName==='jawOpen');mouth=j?j.score:0;lastFace=now}
+ if(bs){const g=n=>{const c=bs.categories.find(c=>c.categoryName===n);return c?c.score:0};mouth=g('jawOpen');smile=(g('mouthSmileLeft')+g('mouthSmileRight'))/2;lastFace=now}
 }
 let keyDown=false;
 if(DEV){addEventListener('keydown',e=>{if(e.code==='Space'){keyDown=true;e.preventDefault()}});addEventListener('keyup',e=>{if(e.code==='Space')keyDown=false});}
@@ -380,10 +381,12 @@ function update(dt,now){
    if(p.k==='fries'){fries++;hunger=Math.min(100,hunger+14);score+=50;SFX.fries();burst(Math.round(sx),p.y,1,'+50')}else{slices++;score+=1000;SFX.slice();flash=slices+'/3 PORCIONES';flashT=1.4;burst(Math.round(sx),p.y,2,'+1000')}}}
   score+=Math.round(v*dt*.5);
   if(lives<=0&&stun<=0){finish('GAME OVER');return}
-  if(dist>=GOAL){dist=GOAL;py=0;vy=0;set('walkin');musicStop();recStart();SFX.goal();return}
+  if(dist>=GOAL){dist=GOAL;py=0;vy=0;set('photo');musicStop();SFX.goal();smileT=0;$('cambox').classList.add('snap');return}
   if(T>=DUR){finish('TIME OVER');return}
   return;
  }
+ if(S==='photo'){const fresh=performance.now()-lastFace<400;if(fresh&&smile>.45)smileT+=dt;else smileT=Math.max(0,smileT-dt);
+  if(stT>.8&&(smileT>.3||stT>(DEV?1.2:9))){snapFace();whiteT=.25;SFX.tick();$('cambox').classList.remove('snap');set('walkin');recStart()}return}
  if(S==='walkin'){pxShow=PX+Math.min(1,stT/1.3)*(SHOP_X-GOAL+27-PX);if(stT>1.5){set('eat');fwShow(fwRandom(6,.3,.5,30,290,55,115))}return}
  if(S==='eat'){if(!FACE&&stT>1.2)snapFace();if(stT>3.8){const bonus=Math.max(0,Math.ceil(DUR-T))*100+lives*500;finish('CLEAR',bonus)}return}
  if(S==='result'||S==='over'){countUp(dt);if(!result.panel&&stT>result.delay+.2)showShare(0);if(result.kind==='CLEAR'&&result.done&&(result.fwN||0)<10){result.fwA=(result.fwA||0)+dt;if(result.fwA>1.4){result.fwA=0;result.fwN=(result.fwN||0)+1;FWQ.push({at:fwT,x:30+Math.random()*260,ty:60+Math.random()*50})}}return}
@@ -458,7 +461,7 @@ function drawThings(){
 function joniFrame(){
  if(S==='play'&&stun>0)return IMG.hit;
  if(py<0)return IMG.jump;
- if(S==='ready'||S==='title'||S==='noface')return IMG.walk0;
+ if(S==='ready'||S==='title'||S==='noface'||S==='photo')return IMG.walk0;
  const v=S==='play'?speedAt(T):60,i=((performance.now()/1000)*(6+v/18)|0)%4;return IMG['walk'+i];
 }
 function drawJoni(){
@@ -480,10 +483,11 @@ function hud(){
 function panel(y,h){const g=TX?TX.c:cx,k=TX?TX.k:1,oy=TX?TX.oy:0;g.fillStyle='rgba(5,8,26,.82)';g.fillRect(0,y*k+oy,W*k,h*k);g.fillStyle='#c62d4f';g.fillRect(0,y*k+oy,W*k,2*k);g.fillRect(0,(y+h-2)*k+oy,W*k,2*k)}
 // Sharp layer over the game for the result screen (the game canvas is only 320 px wide).
 const ov=document.createElement('canvas');ov.style.cssText='position:fixed;pointer-events:none;z-index:3;display:none';document.body.appendChild(ov);const ovx=ov.getContext('2d');let lastBl=0,ovKey='';
-function drawOverlay(bl){lastBl=bl;const on=(S==='result'||S==='over')&&result&&(window.__stage||1)===1;if(!on){if(ov.style.display!=='none')ov.style.display='none';return}
+function drawPhoto(){const g=TX.c,k=TX.k;panel(54,70);txt('¡LLEGASTE!',W/2,60,'#f2b632','center',12);txt('FOTO PARA TU STORY:',W/2,80,'#f4ecdc','center',6);txt('MIRÁ A LA CÁMARA Y SONREÍ',W/2,92,(performance.now()/300|0)%2?'#58b04a':'#f4ecdc','center',6);g.fillStyle='#000';g.fillRect(110*k,108*k,100*k,8*k);g.fillStyle='#58b04a';g.fillRect(111*k,109*k,98*k*Math.min(1,smile/.45),6*k)}
+function drawOverlay(bl){lastBl=bl;const ph=S==='photo'&&(window.__stage||1)===1,on=ph||((S==='result'||S==='over')&&result&&(window.__stage||1)===1);if(!on){if(ov.style.display!=='none')ov.style.display='none';return}
  const r=cv.getBoundingClientRect(),d=Math.min(3,window.devicePixelRatio||1),w=Math.round(r.width*d),h=Math.round(r.height*d),key=[r.left,r.top,r.width,r.height,d].join();
  if(key!==ovKey){ovKey=key;ov.width=w;ov.height=h;Object.assign(ov.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})}
- ov.style.display='block';ovx.clearRect(0,0,w,h);TX={c:ovx,k:w/W,oy:0,min:Math.round(w/W*5)};try{drawResult(bl)}finally{TX=null}}
+ ov.style.display='block';ovx.clearRect(0,0,w,h);TX={c:ovx,k:w/W,oy:0,min:Math.round(w/W*5)};try{ph?drawPhoto():drawResult(bl)}finally{TX=null}}
 function draw(){
  cx.clearRect(0,0,W,H);shakeStart();drawWorld();drawThings();drawJoni();fwDraw();fxDraw();cx.restore();
  for(const f of flakes)if(f.z){cx.fillStyle='#fff';cx.fillRect(f.x|0,f.y|0,2,2)}
@@ -493,7 +497,7 @@ function draw(){
   txt('© 2020 BIFARDO',W-4,H-12,'#f4ecdc','right',6);return}
  hud();
  if(S==='ready'){panel(64,46);txt('STAGE 1',W/2,72,'#f2b632','center');txt(stT<1.2?'NEW YORK':'¡GO!',W/2,88,'#f4ecdc','center',stT<1.2?8:12)}
- if(S==='noface'){panel(60,52);txt('¡NO TE VEO!',W/2,70,'#ff5d7a','center');txt('MIRÁ A LA CÁMARA',W/2,88,'#f4ecdc','center',6)}
+  if(S==='noface'){panel(60,52);txt('¡NO TE VEO!',W/2,70,'#ff5d7a','center');txt('MIRÁ A LA CÁMARA',W/2,88,'#f4ecdc','center',6)}
  drawOverlay(bl);
 }
 function drawEat(){
