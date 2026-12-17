@@ -80,7 +80,8 @@ header span{color:var(--mus);font-size:9px}
 #start input{width:100%;font:16px "Press Start 2P",monospace;padding:12px;background:#000;color:var(--ink);border:3px solid var(--dim);outline:none}
 #start input:focus{border-color:var(--mus)}
 #start button{margin-top:18px;width:100%;min-height:52px;font:14px "Press Start 2P",monospace;background:var(--red);color:#fff;border:3px solid #000;box-shadow:4px 4px 0 #000;cursor:pointer}
-#outBtn[hidden]{display:none!important}
+#outBtn[hidden],#copyBtn[hidden],#iaArrow[hidden]{display:none!important}
+#iaArrow{position:fixed;top:6px;right:8px;z-index:6;max-width:230px;text-align:right;font:8px/1.8 'Press Start 2P',monospace;color:#000;background:#f2b632;border:3px solid #000;padding:8px;box-shadow:3px 3px 0 #000}
 #start button:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #000}
 #msg{font-size:9px;min-height:2em;margin-top:16px;color:var(--mus)}
 #start small{display:block;margin-top:14px;color:var(--dim);font-size:7px;line-height:1.8}
@@ -94,14 +95,14 @@ header span{color:var(--mus);font-size:9px}
 #share p{margin:0;font-size:8px;line-height:1.8;color:var(--mus);text-align:center}
 </style>
 <div id="share" hidden><p id="shareTxt">TU PARTIDA YA ESTÁ GRABADA. SUBILA A TU STORY Y ETIQUETÁ A @ELBIFARDO.</p><button id="claimBtn" type="button">RECLAMAR PREMIO</button><p id="claimCode" hidden></p><a id="waBtn" hidden target="_blank" rel="noopener">AVISAR POR WHATSAPP</a><button id="shareBtn" type="button">COMPARTIR EN TU STORY</button><button id="saveBtn" type="button">GUARDAR VIDEO</button><button id="againBtn" type="button">VOLVER A JUGAR STAGE 1</button><button id="s2Btn" type="button" hidden>JUGAR STAGE 2 ▶</button></div>
-<div id="start"><form id="form">
+<div id="iaArrow" hidden>↑ TOCÁ ··· ACÁ ARRIBA Y ELEGÍ «ABRIR EN EL NAVEGADOR EXTERNO»</div><div id="start"><form id="form">
   <h1>BIFARDO</h1><h2>STAGE 1 · NEW YORK</h2>
   <label for="ig">TU @ DE INSTAGRAM</label>
   <p id="igNote" style="margin:0 0 10px;font-size:8px;line-height:1.8;color:#f2b632;text-align:left">PONÉ TU USUARIO REAL: ASÍ TE CONTACTAMOS POR LOS PREMIOS QUE GANES. SI PONÉS UNO FALSO, AUNQUE GANES, NO TENEMOS FORMA DE ENCONTRARTE.</p>
   <input id="ig" name="ig" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@tuusuario" maxlength="31">
   <button id="go" type="submit">JUGAR</button>
   <div id="msg"></div>
-  <a id="outBtn" hidden target="_blank" rel="noopener" style="display:block;margin-top:14px;min-height:52px;padding:16px 10px;font:12px 'Press Start 2P',monospace;background:#f2b632;color:#000;border:3px solid #000;box-shadow:4px 4px 0 #000;text-decoration:none">ABRIR EN EL NAVEGADOR</a>
+  <a id="outBtn" hidden target="_blank" rel="noopener" style="display:block;margin-top:14px;min-height:52px;padding:16px 10px;font:12px 'Press Start 2P',monospace;background:#f2b632;color:#000;border:3px solid #000;box-shadow:4px 4px 0 #000;text-decoration:none">ABRIR EN EL NAVEGADOR</a><button id="copyBtn" type="button" hidden style="background:#2a335e;color:#f4ecdc;font-size:11px">COPIAR LINK</button>
   <small>El STAGE 1 se juega con la cara: vas a necesitar la cámara frontal. La partida se graba en tu celu para tu story; no se sube a ningún lado salvo que la compartas vos.</small>
 </form></div>
 
@@ -517,9 +518,11 @@ let framed=false;try{framed=window.top!==window.self}catch(e){framed=true}
 function sendOut(why){const out=$('outBtn'),u=location.href;
  if(framed){out.href=u;out.target='_blank';out.textContent='ABRIR EL JUEGO';msg.textContent=why||'ESTA PÁGINA NO DEJA USAR LA CÁMARA. ABRÍ EL JUEGO EN SU LINK PROPIO:'}
  else if(isAndroid){out.href='intent://'+location.host+location.pathname+location.search+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(u)+';end';out.removeAttribute('target');out.textContent='ABRIR EN CHROME';msg.textContent=why||'ESTA APP NO DEJA USAR LA CÁMARA. ABRÍ EL JUEGO EN CHROME:'}
- else if(isIOS){out.href='x-safari-'+u;out.removeAttribute('target');out.textContent='ABRIR EN SAFARI';msg.textContent=why||'ESTA APP NO DEJA USAR LA CÁMARA. ABRÍ EL JUEGO EN SAFARI (O TOCÁ ··· → ABRIR EN EL NAVEGADOR):'}
+ else if(isIOS){out.href='x-safari-'+u;out.removeAttribute('target');out.textContent='ABRIR EN SAFARI';msg.textContent=why||'SI LA CÁMARA NO ANDA ACÁ: TOCÁ ··· ARRIBA A LA DERECHA → «ABRIR EN EL NAVEGADOR EXTERNO». O USÁ ESTOS BOTONES:'}
  else{out.href=u;out.textContent='ABRIR EL JUEGO';msg.textContent=why||'ABRÍ EL JUEGO EN TU NAVEGADOR:'}
- out.hidden=false}
+ out.hidden=false;$('copyBtn').hidden=false;if(inApp)$('iaArrow').hidden=false}
+$('outBtn').addEventListener('click',e=>{const h=$('outBtn').getAttribute('href')||'';if(isIOS&&h.startsWith('x-safari-')){e.preventDefault();try{location.href=h}catch(x){}setTimeout(()=>{msg.textContent='SI NO SE ABRIÓ SAFARI: TOCÁ ··· ARRIBA A LA DERECHA → «ABRIR EN EL NAVEGADOR EXTERNO», O COPIÁ EL LINK Y PEGALO EN SAFARI.';$('iaArrow').hidden=false},1200)}});
+$('copyBtn').addEventListener('click',async()=>{const u=location.href.split('#')[0];let ok=false;try{await navigator.clipboard.writeText(u);ok=true}catch(e){try{const t=document.createElement('textarea');t.value=u;document.body.appendChild(t);t.select();ok=document.execCommand('copy');t.remove()}catch(x){}}$('copyBtn').textContent=ok?'¡COPIADO! PEGALO EN SAFARI':u})
 if(!DEV&&(framed||inApp||!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)))sendOut();
 form.addEventListener('submit',async e=>{
  e.preventDefault();
@@ -530,11 +533,12 @@ form.addEventListener('submit',async e=>{
  $('camtag').textContent='PLAYER 1 · '+h;
  await prepEncoder();
  if(DEV){$('start').remove();if(Q.has('s2')){goStage2();return}set('title');return}
- if(framed||inApp||!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){sendOut();return}
+ if(framed||(inApp&&!isIOS)||!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){sendOut();return}
  $('go').disabled=true;msg.textContent='PRENDIENDO LA CÁMARA...';const t0=performance.now();
  try{await startCamera();$('start').remove();set('title')}
  catch(err){$('go').disabled=false;const fast=performance.now()-t0<600;
-  if(err&&err.name==='NotAllowedError'&&fast)sendOut('EL NAVEGADOR NO TE DEJÓ ELEGIR LA CÁMARA. PROBÁ ABRIENDO EL JUEGO ASÍ:');
+  if(inApp)sendOut('INSTAGRAM NO DEJA USAR LA CÁMARA. TOCÁ ··· ARRIBA A LA DERECHA → «ABRIR EN EL NAVEGADOR EXTERNO», O USÁ ESTOS BOTONES:');
+  else if(err&&err.name==='NotAllowedError'&&fast)sendOut('EL NAVEGADOR NO TE DEJÓ ELEGIR LA CÁMARA. PROBÁ ABRIENDO EL JUEGO ASÍ:');
   else msg.textContent=(err&&err.name==='NotAllowedError')?'SIN CÁMARA NO SE PUEDE JUGAR: TOCÁ JUGAR DE NUEVO Y ELEGÍ «PERMITIR».':'NO PUDIMOS PRENDER LA CÁMARA. PROBÁ DE NUEVO.'}
 });
 }
