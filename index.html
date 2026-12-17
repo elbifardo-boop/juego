@@ -89,7 +89,7 @@ header span{color:var(--mus);font-size:9px}
 #share{position:fixed;left:0;right:0;bottom:0;z-index:4;background:#05081a;border-top:3px solid var(--red);padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:grid;gap:10px;max-width:560px;margin:0 auto}
 #share[hidden]{display:none}
 #share button{min-height:52px;font:12px "Press Start 2P",monospace;border:3px solid #000;box-shadow:4px 4px 0 #000;cursor:pointer}
-#shareBtn{background:var(--red);color:#fff}#s2Btn{background:var(--mus);color:#000}#s2Btn[hidden]{display:none}#saveBtn{background:#2a335e;color:var(--ink)}
+#shareBtn{background:var(--red);color:#fff}#s2Btn{background:var(--mus);color:#000}#s2Btn.skip{background:#2a335e;color:#8d93b5;font-size:9px!important;line-height:1.6}#s2Btn[hidden]{display:none}#saveBtn{background:#2a335e;color:var(--ink)}
 #claimBtn{background:#58b04a;color:#000}#claimBtn[disabled]{opacity:.6}#waBtn{display:block;min-height:52px;padding:16px 10px;font:12px 'Press Start 2P',monospace;background:#25d366;color:#000;border:3px solid #000;box-shadow:4px 4px 0 #000;text-decoration:none;text-align:center}#waBtn[hidden],#claimBtn[hidden],#claimCode[hidden],#shareBtn[hidden],#saveBtn[hidden]{display:none!important}#claimCode{font-size:14px!important;color:#f4ecdc!important;letter-spacing:2px}
 #share p{margin:0;font-size:8px;line-height:1.8;color:var(--mus);text-align:center}
 </style>
@@ -296,9 +296,9 @@ function compose(){
 }
 const sh=document.getElementById('share');
 let claimed=0;
-function showShare(){if((window.__stage||1)===2||!result)return;const v=videoBlob&&videoBlob.size>2000,off=prizeFor(score);document.getElementById('shareTxt').textContent='CON STORY ETIQUETANDO A @ELBIFARDO: '+off+'% OFF SIN TOPE. SIN STORY: '+SODA+'. PARA COBRARLO TOCÁ RECLAMAR PREMIO.';$('shareBtn').hidden=!v;$('saveBtn').hidden=!v;claimed=0;$('claimBtn').hidden=false;$('claimBtn').disabled=false;$('claimBtn').textContent='RECLAMAR PREMIO';$('claimCode').hidden=true;$('waBtn').hidden=true;sh.hidden=false;document.getElementById('s2Btn').hidden=!(result&&result.kind==='CLEAR')}
+function showShare(){if((window.__stage||1)===2||!result)return;const v=videoBlob&&videoBlob.size>2000,off=prizeFor(score);document.getElementById('shareTxt').textContent='EL STAGE 1 ES EL ÚNICO DONDE GANÁS PREMIOS: RECLAMALO AHORA. CON STORY ETIQUETANDO A @ELBIFARDO: '+off+'% OFF SIN TOPE. SIN STORY: '+SODA+'. DESPUÉS JUGÁS EL STAGE 2, POR LA GLORIA.';const s2=$('s2Btn');s2.className='skip';s2.textContent='AVANZAR AL STAGE 2 SIN RECLAMAR PREMIO';$('shareBtn').hidden=!v;$('saveBtn').hidden=!v;claimed=0;$('claimBtn').hidden=false;$('claimBtn').disabled=false;$('claimBtn').textContent='RECLAMAR PREMIO';$('claimCode').hidden=true;$('waBtn').hidden=true;sh.hidden=false;document.getElementById('s2Btn').hidden=!(result&&result.kind==='CLEAR')}
 function newCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=new Uint8Array(5);crypto.getRandomValues(r);return 'BIF-'+[...r].map(x=>a[x%32]).join('')}
-async function claim(){if(claimed)return;const b=$('claimBtn');b.disabled=true;b.textContent='GUARDANDO...';const code=newCode(),off=prizeFor(score),u=handle||'@?';const f=new URLSearchParams({'entry.1782729401':code,'entry.1089981071':u,'entry.1272968208':String(score),'entry.1218015876':off+'% OFF','entry.79008838':SODA});try{await fetch(FORM,{method:'POST',mode:'no-cors',body:f})}catch(e){b.disabled=false;b.textContent='SIN CONEXIÓN · PROBÁ DE NUEVO';return}claimed=1;b.hidden=true;const c=$('claimCode');c.textContent='TU CÓDIGO: '+code;c.hidden=false;const m='¡Hola Bifardo! Reclamo mi premio del juego.\nCódigo: '+code+'\nUsuario: '+u+'\nPuntaje: '+score+'\n¿Subí la story etiquetándolos? SÍ / NO';const w=$('waBtn');w.href='https://wa.me/'+WA+'?text='+encodeURIComponent(m);w.hidden=false;try{localStorage.setItem('bifardo_last_code',code)}catch(e){}}
+async function claim(){if(claimed)return;const b=$('claimBtn');b.disabled=true;b.textContent='GUARDANDO...';const code=newCode(),off=prizeFor(score),u=handle||'@?';const f=new URLSearchParams({'entry.1782729401':code,'entry.1089981071':u,'entry.1272968208':String(score),'entry.1218015876':off+'% OFF','entry.79008838':SODA});try{await fetch(FORM,{method:'POST',mode:'no-cors',body:f})}catch(e){b.disabled=false;b.textContent='SIN CONEXIÓN · PROBÁ DE NUEVO';return}claimed=1;b.hidden=true;const c=$('claimCode');c.textContent='TU CÓDIGO: '+code;c.hidden=false;const m='¡Hola Bifardo! Reclamo mi premio del juego.\nCódigo: '+code+'\nUsuario: '+u+'\nPuntaje: '+score+'\n¿Subí la story etiquetándolos? SÍ / NO';const s2=$('s2Btn');s2.className='';s2.textContent='AVANZAR AL STAGE 2 ▶';const w=$('waBtn');w.href='https://wa.me/'+WA+'?text='+encodeURIComponent(m);w.hidden=false;try{localStorage.setItem('bifardo_last_code',code)}catch(e){}}
 function hideShare(){sh.hidden=true}
 async function shareVideo(){if(!videoBlob)return;const ext=videoBlob.type.includes('mp4')?'mp4':'webm',f=new File([videoBlob],'bifardo-stage1.'+ext,{type:videoBlob.type});
  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}
@@ -371,7 +371,7 @@ function update(dt,now){
  }
  if(S==='walkin'){pxShow=PX+Math.min(1,stT/1.3)*(SHOP_X-GOAL+27-PX);if(stT>1.8){set('eat');fwShow(fwRandom(5,2.2,.55,30,290,55,115))}return}
  if(S==='eat'){if(stT>5.2){const bonus=Math.max(0,Math.ceil(DUR-T))*100+lives*500;finish('CLEAR',bonus)}return}
- if(S==='result'||S==='over'){countUp(dt);if(pressed&&stT>Math.max(2.8,result.delay+result.dur+.3)){if(S==='result'){goStage2();return}reset();set('ready');SFX.tick();recStart();musicStart()}return}
+ if(S==='result'||S==='over'){countUp(dt);if(pressed&&stT>Math.max(2.8,result.delay+result.dur+.3)){if(S==='result')return;reset();set('ready');SFX.tick();recStart();musicStart()}return}
 }
 function hurt(why){if(big){big=0;stun=.3;inv=1.6;SFX.hit();flash='¡TE SALVÓ LA B!';flashT=1.2;return}lives--;stun=.7;inv=1.6;SFX.hit();if(why){flash=why;flashT=1.2}}
 // PREMIOS (valores de ejemplo, a confirmar): % OFF según el puntaje del STAGE 1, y extra si comparte la story etiquetando a @elbifardo.
@@ -498,7 +498,7 @@ function drawResult(bl){
  txt('HAMBURGUESAS '+slices+'/3 · PAPAS '+fries,W/2,108,'#f4ecdc','center',6);
  txt('LA GRAN B.: '+(gotB?'SÍ':'NO'),W/2,120,gotB?'#f2b632':'#8d93b5','center',6);
  if(result.done){const off=prizeFor(score);txt('CON STORY: '+off+'% OFF',W/2,132,'#58b04a','center',8);txt('SIN STORY: '+SODA,W/2,144,'#f4ecdc','center',6)}
- if(stT>Math.max(2.8,result.delay+result.dur+.3)){txt(c?'STAGE 2 ▶':'CONTINUE? ▶',W/2,156,'#f4ecdc','center');if(bl)txt('ABRÍ LA BOCA',W/2,168,'#f2b632','center',6)}
+ if(stT>Math.max(2.8,result.delay+result.dur+.3)){if(c){if(bl)txt('▼ RECLAMÁ TU PREMIO ABAJO ▼',W/2,160,'#f2b632','center',6)}else{txt('CONTINUE? ▶',W/2,156,'#f4ecdc','center');if(bl)txt('ABRÍ LA BOCA',W/2,168,'#f2b632','center',6)}}
 }
 
 /* ---------- loop ---------- */
