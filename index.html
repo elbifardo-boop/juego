@@ -434,7 +434,7 @@ const prizeFor=s=>{for(const[min,off]of PRIZES)if(s>=min)return off;return 0};
 function countUp(dt){const r=result;if(!r||r.done)return;r.ct+=dt;if(r.ct<r.delay)return;
  const k=Math.min(1,(r.ct-r.delay)/r.dur);r.shown=Math.round(score*(1-Math.pow(1-k,2)));
  r.tick-=dt;if(r.tick<=0&&k<1){r.tick=.065;SFX.coin()}if(k>=1){r.done=1;r.shown=score;SFX.ding()}}
-function finish(kind,bonus=0){musicStop();score+=bonus;result={kind,bonus};result.shown=0;result.ct=0;result.tick=0;result.done=score<=0?1:0;result.delay=kind==='CLEAR'?1:1.1;result.dur=Math.min(2.2,Math.max(.9,score/4000));if(kind==='CLEAR')SFX.win();else SFX.over();const nh=score>hi;if(nh){hi=score;try{localStorage.setItem('bifardo_hi',hi)}catch(e){}}result.newHi=nh;set(kind==='CLEAR'?'result':'over');recStopAt=performance.now()+(result.delay+result.dur+5.5)*1000;if(!FACE)snapFace()}
+function finish(kind,bonus=0){musicStop();const base=score;score+=bonus;result={kind,bonus,base};result.shown=0;result.ct=0;result.tick=0;result.done=score<=0?1:0;result.delay=kind==='CLEAR'?1:1.1;result.dur=Math.min(2.2,Math.max(.9,score/4000));if(kind==='CLEAR')SFX.win();else SFX.over();const nh=score>hi;if(nh){hi=score;try{localStorage.setItem('bifardo_hi',hi)}catch(e){}}result.newHi=nh;set(kind==='CLEAR'?'result':'over');recStopAt=performance.now()+(result.delay+result.dur+5.5)*1000;if(!FACE)snapFace()}
 
 /* ---------- draw ---------- */
 let TX=null;
@@ -552,12 +552,14 @@ function drawResult(bl){
  panel(29,151);
  txt(c?'STAGE CLEAR':result.kind,W/2,36,c?'#f2b632':'#ff5d7a','center',12);
  txt('PLAYER 1 · '+(handle||'@?'),W/2,54,'#f4ecdc','center',6);
- txt('SCORE',70,68,'#f2b632');txt(String(result.shown).padStart(6,'0'),250,68,result.done?'#f4ecdc':'#ffe7a0','right');
- if(c)txt('BONUS +'+result.bonus,250,80,'#58b04a','right',6);
- txt('HI-SCORE',70,92,'#f2b632');txt(result.done?String(hi).padStart(6,'0'):'------',250,92,result.newHi&&bl?'#c62d4f':'#f4ecdc','right');
- txt('HAMBURGUESAS '+slices+'/3 · PAPAS '+fries,W/2,108,'#f4ecdc','center',6);
- txt('LA GRAN B.: '+(gotB?'SÍ':'NO')+' · CHOQUES: '+hits+(lost?' (-'+lost+')':''),W/2,120,gotB?'#f2b632':'#8d93b5','center',6);
- if(result.done){const off=prizeFor(score);txt('PREMIO: '+off+'% OFF',W/2,132,'#58b04a','center',8);txt('COMPARTIENDO TU STORY',W/2,144,'#f4ecdc','center',6)}
+ const L=52,R=268,row=(y,a,b,col)=>{txt(a,L,y,'#f4ecdc','left',6);txt(b,R,y,col,'right',6)};
+ row(64,'JUNTASTE: '+slices+'/3 HAMB. · '+fries+' PAPAS'+(gotB?' · B':''),'+'+(result.base+lost),'#58b04a');
+ row(74,'CHOQUES: '+hits,lost?'-'+lost:'0',lost?'#ff5d7a':'#8d93b5');
+ if(c)row(84,'BONUS TIEMPO Y VIDAS','+'+result.bonus,'#58b04a');
+ const g=TX?TX.c:cx,k=TX?TX.k:1,oy=TX?TX.oy:0;g.fillStyle='#f2b632';g.fillRect(L*k,93*k+oy,(R-L)*k,Math.max(1,k));
+ txt('TOTAL',L,98,'#f2b632','left',8);txt(String(result.shown).padStart(6,'0'),R,98,result.done?'#f4ecdc':'#ffe7a0','right',8);
+ if(result.done){if(result.newHi)txt('¡NUEVO RÉCORD!',W/2,112,bl?'#f2b632':'#c62d4f','center',8);else txt('TU RÉCORD EN ESTE CELU: '+String(hi).padStart(6,'0'),W/2,113,'#8d93b5','center',6)}
+ if(result.done){const off=prizeFor(score);txt('PREMIO: '+off+'% OFF',W/2,128,'#58b04a','center',8);txt('COMPARTIENDO TU STORY',W/2,141,'#f4ecdc','center',6)}
  if(stT>Math.max(2.8,result.delay+result.dur+.3)){}
 }
 
@@ -617,7 +619,7 @@ function sayBifardo(t){
  const src=AC.createGain();src.gain.value=.22;
  const F=[[1,6],[.55,9],[.22,12]].map(([gv,q])=>{const f=AC.createBiquadFilter();f.type='bandpass';f.Q.value=q;const g=AC.createGain();g.gain.value=gv*3;src.connect(f);f.connect(g);g.connect(amp);return f});
  F[2].frequency.value=2700;
- const P=[[0,392],[.32,415],[.36,440],[.74,440],[.80,440],[1.95,428]];
+ const P=[[0,392],[.32,440],[.36,494],[.74,494],[.80,294],[1.95,290]];
  const vib=AC.createOscillator(),vg=AC.createGain();vib.frequency.value=5.6;vg.gain.setValueAtTime(0,t);vg.gain.setValueAtTime(0,t+.95);vg.gain.linearRampToValueAtTime(6,t+1.25);vib.connect(vg);
  [-8,0,8].forEach(c=>{const o=AC.createOscillator();o.type='sawtooth';o.detune.value=c;P.forEach(([d,f],i)=>i?o.frequency.linearRampToValueAtTime(f,t+d):o.frequency.setValueAtTime(f,t+d));vg.connect(o.frequency);o.connect(src);o.start(t);o.stop(t+2.2)});vib.start(t);vib.stop(t+2.2);
  const fm=(d,a,b)=>{F[0].frequency.linearRampToValueAtTime(a,t+d);F[1].frequency.linearRampToValueAtTime(b,t+d)};
