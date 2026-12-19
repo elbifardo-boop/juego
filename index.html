@@ -617,8 +617,8 @@ function sayBifardo(t){
  const src=AC.createGain();src.gain.value=.22;
  const F=[[1,6],[.55,9],[.22,12]].map(([gv,q])=>{const f=AC.createBiquadFilter();f.type='bandpass';f.Q.value=q;const g=AC.createGain();g.gain.value=gv*3;src.connect(f);f.connect(g);g.connect(amp);return f});
  F[2].frequency.value=2700;
- const P=[[0,392],[.32,440],[.36,494],[.74,494],[.80,587],[1.95,600]];
- const vib=AC.createOscillator(),vg=AC.createGain();vib.frequency.value=5.6;vg.gain.setValueAtTime(0,t);vg.gain.setValueAtTime(0,t+.95);vg.gain.linearRampToValueAtTime(11,t+1.25);vib.connect(vg);
+ const P=[[0,392],[.32,415],[.36,440],[.74,440],[.80,440],[1.95,428]];
+ const vib=AC.createOscillator(),vg=AC.createGain();vib.frequency.value=5.6;vg.gain.setValueAtTime(0,t);vg.gain.setValueAtTime(0,t+.95);vg.gain.linearRampToValueAtTime(6,t+1.25);vib.connect(vg);
  [-8,0,8].forEach(c=>{const o=AC.createOscillator();o.type='sawtooth';o.detune.value=c;P.forEach(([d,f],i)=>i?o.frequency.linearRampToValueAtTime(f,t+d):o.frequency.setValueAtTime(f,t+d));vg.connect(o.frequency);o.connect(src);o.start(t);o.stop(t+2.2)});vib.start(t);vib.stop(t+2.2);
  const fm=(d,a,b)=>{F[0].frequency.linearRampToValueAtTime(a,t+d);F[1].frequency.linearRampToValueAtTime(b,t+d)};
  F[0].frequency.setValueAtTime(300,t);F[1].frequency.setValueAtTime(2250,t);fm(.2,300,2250);fm(.34,760,1180);fm(.48,760,1180);fm(.52,520,1350);fm(.74,520,1350);fm(.82,440,800);
