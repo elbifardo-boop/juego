@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <script>/* always load the newest version (the phone may keep an old copy) */
-(function(){var B='51';try{var q=new URLSearchParams(location.search);if(q.has('dev'))return;
+(function(){var B='52';try{var q=new URLSearchParams(location.search);if(q.has('dev'))return;
 fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B='(\d+)'/);if(m&&m[1]!==B&&q.get('v')!==m[1]){location.replace(location.pathname+'?v='+m[1])}}).catch(function(){})}catch(e){}})();</script>
 
 <meta charset="utf-8">
@@ -91,7 +91,7 @@ header span{color:var(--mus);font-size:9px}
 #intro{position:fixed;inset:0;z-index:9;background:#000;display:grid;place-items:center;cursor:pointer;user-select:none;-webkit-user-select:none}
 #intro.splash{background:#fff}#intro.out{opacity:0;transition:opacity .4s;pointer-events:none}
 #tap{font-size:12px;color:#f4ecdc;animation:tblink 1s steps(2) infinite}#intro.splash #tap{display:none}
-#iWrap{position:relative;display:none;width:min(440px,86vw)}#intro.splash #iWrap{display:block;animation:iSlide .55s cubic-bezier(.2,.9,.3,1.15) both}
+#iWrap{position:relative;display:none;width:min(440px,86vw)}#intro.splash #iWrap{display:block}#intro{transition:background .35s}#iLogo{clip-path:inset(0 100% 0 0);transition:opacity .35s}
 #iLogo{display:block;width:100%;image-rendering:pixelated}
 #iShine{position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.95) 48%,rgba(255,240,180,.9) 52%,transparent 65%) no-repeat;background-size:250% 100%;background-position:150% 0;-webkit-mask-size:100% 100%;mask-size:100% 100%;opacity:0}
 #intro.shine #iShine{animation:iSweep .75s ease-in-out both}
@@ -665,10 +665,22 @@ FM.addEventListener('submit',titleStop,true);
 let started=0;
 async function go(){if(started)return;started=1;
  try{iosPlayback();if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();await AC.resume();if(!recDest)try{recDest=AC.createMediaStreamDestination()}catch(x){}}catch(x){}
- I.classList.add('splash');
- setTimeout(()=>{I.classList.add('shine');if(AC){sayBifardo(AC.currentTime+.02);chime(AC.currentTime+.05)}},620);
- setTimeout(()=>{I.classList.add('out');ST.classList.add('anim');if(AC)titleMusic()},3000);
- setTimeout(()=>I.remove(),3500)}
+ I.classList.add('splash');const L=lg,T0=performance.now(),at=(ms,f)=>setTimeout(f,ms);
+ // 1) a bright vertical slit sweeps left to right, showing only a slice of the logo, in little jumps
+ const W=9;(function slit(){const t=performance.now()-T0;if(t>1250){L.style.clipPath='inset(0 100% 0 0)';return}
+  if(t>=400){let x=-W+Math.floor((t-400)/850*(100+W)/3)*3+(Math.random()*2.4-1.2);L.style.clipPath='inset(0 '+(100-x-W)+'% 0 '+x+'%)';L.style.filter='brightness(2.4) saturate(.2)'}
+  requestAnimationFrame(slit)})();
+ // 2) the whole logo pops out, pale and blurry, and settles into its colours
+ at(1350,()=>{L.style.clipPath='none';L.style.opacity='.75';L.style.filter='blur(2px) brightness(2.5) saturate(.15)';L.style.transform='scale(1.12)';if(AC){sayBifardo(AC.currentTime+.02);chime(AC.currentTime+.04)}});
+ at(1430,()=>{L.style.opacity='1';L.style.filter='blur(1px) brightness(2) saturate(.4)';L.style.transform='scale(.95)'});
+ at(1510,()=>{L.style.filter='brightness(1.5) saturate(.7)';L.style.transform='scale(1.04)'});
+ at(1590,()=>{L.style.filter='brightness(1.2)';L.style.transform='scale(.99)'});
+ at(1670,()=>{L.style.filter='none';L.style.transform='none'});
+ // 3) flash, fade to black, then from black into the title screen
+ at(3900,()=>{I.style.background='#ffe3ea'});
+ at(3990,()=>{I.style.background='#000';L.style.opacity='0'});
+ at(4500,()=>{I.classList.add('out');ST.classList.add('anim');if(AC)titleMusic()});
+ at(5000,()=>I.remove())}
 I.addEventListener('pointerdown',go);I.addEventListener('click',go);
 })();
 
