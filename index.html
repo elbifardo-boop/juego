@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <script>/* always load the newest version (the phone may keep an old copy) */
-(function(){var B='54';try{var q=new URLSearchParams(location.search);if(q.has('dev'))return;
+(function(){var B='55';try{var q=new URLSearchParams(location.search);if(q.has('dev'))return;
 fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B='(\d+)'/);if(m&&m[1]!==B&&q.get('v')!==m[1]){location.replace(location.pathname+'?v='+m[1])}}).catch(function(){})}catch(e){}})();</script>
 
 <meta charset="utf-8">
@@ -17,7 +17,7 @@ fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){r
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.6 "Press Start 2P",monospace;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 #app{max-width:560px;margin:0 auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);min-height:100svh;display:flex;flex-direction:column}
-</style>
+#s2Btn{display:none!important}</style>
 </head>
 <body>
 <style>
@@ -34,6 +34,8 @@ header span{color:var(--mus);font-size:9px}
 <style>
 #below{display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);gap:12px;padding:14px 12px;align-items:start}
 #cambox.snap{box-shadow:0 0 0 4px #f2b632;animation:snapb .5s steps(2) infinite}@keyframes snapb{50%{box-shadow:0 0 0 4px #58b04a}}
+#cambox.big{position:fixed!important;left:50%;bottom:14px;width:min(66vw,40vh);transform:translateX(-50%);z-index:6;box-shadow:0 0 0 4px #f2b632,0 0 0 8px #000!important}#cambox.big #meter{display:none}
+#camCount{position:absolute;inset:0;display:grid;place-items:center;font:400 72px 'Press Start 2P',monospace;color:#fff;text-shadow:4px 4px 0 #000,-2px -2px 0 #000;pointer-events:none}
 #cambox{position:relative;aspect-ratio:3/4;background:#05081a;border:3px solid #000;box-shadow:0 0 0 2px var(--dim);overflow:hidden}
 #cam{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
 #meter{position:absolute;left:6px;right:6px;bottom:6px;height:10px;background:#000;border:2px solid #000}
@@ -66,7 +68,7 @@ header span{color:var(--mus);font-size:9px}
 </section>
 <p id="hint" hidden>MANTENÉ <em>A</em> PARA SALTAR MÁS ALTO · SUBÍ HASTA <em>LA GRAN B.</em> DE LA TERRAZA · MOVÉ LA PALANCA SIN LEVANTAR EL DEDO · <em>ABAJO</em> TE AGACHA · <em>ABAJO + A</em> BAJA UN PISO · PISÁ PANCHOS Y PALOMAS</p>
 <section id="below">
-  <div id="cambox"><video id="cam" playsinline muted autoplay></video><span id="camtag">PLAYER 1</span><div id="meter"><i></i><b></b><u></u></div></div>
+  <div id="cambox"><video id="cam" playsinline muted autoplay></video><span id="camtag">PLAYER 1</span><b id="camCount"></b><div id="meter"><i></i><b></b><u></u></div></div>
   <div id="tips">
     <p>ABRÍ UN POCO = <em>SALTO BAJO</em></p>
     <p>ABRÍ BIEN GRANDE (BARRA VERDE) = <em>SALTO ALTO</em></p>
@@ -356,7 +358,7 @@ const sh=document.getElementById('share');
 let claimed=0;
 function placeShare(){if(sh.hidden)return;const r=cv.getBoundingClientRect();sh.style.top=Math.max(0,Math.round(r.bottom))+'px'}
 addEventListener('resize',placeShare);
-function showShare(fin){if((window.__stage||1)===2||!result)return;const v=videoBlob&&videoBlob.size>2000,off=prizeFor(score);if(!result.panel){result.panel=1;document.getElementById('shareTxt').textContent='GANASTE '+off+'% OFF SIN TOPE EN TU PRÓXIMO PEDIDO. PARA RECLAMARLO, COMPARTÍ TU PARTIDA EN TU STORY ETIQUETANDO A @ELBIFARDO. EL STAGE 1 ES EL ÚNICO CON PREMIOS. TENÉS 48 HS PARA CANJEARLO.';$('shareBtn').classList.remove('done');const s2=$('s2Btn');s2.className='';s2.textContent='AVANZAR AL STAGE 2 ▶';claimed=0;$('claimCode').hidden=true;$('waBtn').hidden=true;sh.hidden=false;placeShare();document.getElementById('s2Btn').hidden=!(result&&result.kind==='CLEAR')}const sb=$('shareBtn');if(v){sb.hidden=false;sb.disabled=false;sb.textContent=claimed?'VOLVER A COMPARTIR LA STORY':'COMPARTIR STORY Y RECLAMAR MI PREMIO';$('saveBtn').hidden=false}else if(!fin){sb.hidden=false;sb.disabled=true;sb.textContent='PREPARANDO VIDEO...';$('saveBtn').hidden=true}else{sb.hidden=false;sb.disabled=false;sb.textContent=claimed?'VOLVER A COMPARTIR':'COMPARTIR IMAGEN Y RECLAMAR MI PREMIO';$('saveBtn').hidden=true}}
+function showShare(fin){if((window.__stage||1)===2||!result)return;const v=videoBlob&&videoBlob.size>2000,off=prizeFor(score);if(!result.panel){result.panel=1;document.getElementById('shareTxt').textContent='GANASTE '+off+'% OFF SIN TOPE EN TU PRÓXIMO PEDIDO. PARA RECLAMARLO, COMPARTÍ TU PARTIDA EN TU STORY ETIQUETANDO A @ELBIFARDO. TENÉS 48 HS PARA CANJEARLO.';$('shareBtn').classList.remove('done');const s2=$('s2Btn');s2.className='';s2.textContent='AVANZAR AL STAGE 2 ▶';claimed=0;$('claimCode').hidden=true;$('waBtn').hidden=true;sh.hidden=false;placeShare();document.getElementById('s2Btn').hidden=!(result&&result.kind==='CLEAR')}const sb=$('shareBtn');if(v){sb.hidden=false;sb.disabled=false;sb.textContent=claimed?'VOLVER A COMPARTIR LA STORY':'COMPARTIR STORY Y RECLAMAR MI PREMIO';$('saveBtn').hidden=false}else if(!fin){sb.hidden=false;sb.disabled=true;sb.textContent='PREPARANDO VIDEO...';$('saveBtn').hidden=true}else{sb.hidden=false;sb.disabled=false;sb.textContent=claimed?'VOLVER A COMPARTIR':'COMPARTIR IMAGEN Y RECLAMAR MI PREMIO';$('saveBtn').hidden=true}}
 function newCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=new Uint8Array(5);crypto.getRandomValues(r);return 'BIF-'+[...r].map(x=>a[x%32]).join('')}
 async function claim(){if(claimed)return;const b=$('shareBtn');b.disabled=true;b.textContent='GUARDANDO TU PREMIO...';const code=newCode(),off=prizeFor(score),u=handle||'@?';const f=new URLSearchParams({'entry.1782729401':code,'entry.1089981071':u,'entry.1272968208':String(score),'entry.1218015876':off+'% OFF','entry.79008838':'-'});try{await fetch(FORM,{method:'POST',mode:'no-cors',body:f})}catch(e){b.disabled=false;b.textContent='SIN CONEXIÓN · TOCÁ DE NUEVO';return}claimed=1;b.disabled=false;b.textContent='VOLVER A COMPARTIR LA STORY';b.classList.add('done');const c=$('claimCode');const ex=new Date(Date.now()+48*3600e3),vence=String(ex.getDate()).padStart(2,'0')+'/'+String(ex.getMonth()+1).padStart(2,'0')+' '+String(ex.getHours()).padStart(2,'0')+':'+String(ex.getMinutes()).padStart(2,'0')+' HS';c.textContent='TU CÓDIGO: '+code+'\nVENCE '+vence;c.hidden=false;const m='¡Hola Bifardo! Reclamo mi premio del juego.\nCódigo: '+code+'\nUsuario: '+u+'\nPuntaje: '+score+'\nVence: '+vence+'\nYa subí la story etiquetándolos.';const w=$('waBtn');w.href='https://wa.me/'+WA+'?text='+encodeURIComponent(m);w.hidden=false;try{localStorage.setItem('bifardo_last_code',code)}catch(e){}}
 function hideShare(){sh.hidden=true}
@@ -437,9 +439,10 @@ function update(dt,now){
   if(T>=DUR){finish('TIME OVER');return}
   return;
  }
- if(S==='photo'){const fresh=performance.now()-lastFace<400;if(fresh&&smile>.45)smileT+=dt;else smileT=Math.max(0,smileT-dt);
-  if(stT>.8&&(smileT>.3||stT>(DEV?1.2:9))){snapFace();whiteT=.3;SFX.shutter();$('cambox').classList.remove('snap');set('eat');recStart();fwShow(fwRandom(5,1.9,.45,30,290,55,115))}return}
- if(S==='walkin'){pxShow=PX+Math.min(1,stT/1.3)*(SHOP_X-GOAL+27-PX);if(stT>1.5){set('photo');smileT=0;$('cambox').classList.add('snap')}return}
+ if(S==='photo'){const T0=DEV?.2:1.4,n=Math.ceil(3-(stT-T0)),cc=$('camCount');
+  if(stT>=T0&&n>=1&&n<=3){if(cc.textContent!==String(n)){cc.textContent=n;SFX.tick()}}
+  if(stT>=T0+(DEV?.3:3)){cc.textContent='';snapFace();whiteT=.3;SFX.shutter();$('cambox').classList.remove('snap','big');set('eat');recStart();fwShow(fwRandom(5,1.9,.45,30,290,55,115))}return}
+ if(S==='walkin'){pxShow=PX+Math.min(1,stT/1.3)*(SHOP_X-GOAL+27-PX);if(stT>1.5){set('photo');$('camCount').textContent='';$('cambox').classList.add('snap','big')}return}
  if(S==='eat'){if(stT>4){const bonus=Math.max(0,Math.ceil(DUR-T))*100+lives*500;finish('CLEAR',bonus)}return}
  if(S==='result'||S==='over'){countUp(dt);if(!result.panel&&stT>result.delay+.2)showShare(0);return}
 }
@@ -535,7 +538,7 @@ function hud(){
 function panel(y,h){const g=TX?TX.c:cx,k=TX?TX.k:1,oy=TX?TX.oy:0;g.fillStyle='rgba(5,8,26,.82)';g.fillRect(0,y*k+oy,W*k,h*k);g.fillStyle='#c62d4f';g.fillRect(0,y*k+oy,W*k,2*k);g.fillRect(0,(y+h-2)*k+oy,W*k,2*k)}
 // Sharp layer over the game for the result screen (the game canvas is only 320 px wide).
 const ov=document.createElement('canvas');ov.style.cssText='position:fixed;pointer-events:none;z-index:3;display:none';document.body.appendChild(ov);const ovx=ov.getContext('2d');let lastBl=0,ovKey='';
-function drawPhoto(){const g=TX.c,k=TX.k;g.fillStyle='rgba(0,0,0,.62)';g.fillRect(0,0,W*k,H*k);txt('¡LLEGASTE!',W/2,60,'#f2b632','center',12);txt('FOTO PARA TU STORY:',W/2,80,'#f4ecdc','center',6);txt('MIRÁ A LA CÁMARA Y SONREÍ',W/2,92,(performance.now()/300|0)%2?'#58b04a':'#f4ecdc','center',6);g.fillStyle='#000';g.fillRect(110*k,108*k,100*k,8*k);g.fillStyle='#58b04a';g.fillRect(111*k,109*k,98*k*Math.min(1,smile/.45),6*k)}
+function drawPhoto(){const g=TX.c,k=TX.k;g.fillStyle='rgba(0,0,0,.62)';g.fillRect(0,0,W*k,H*k);const T0=DEV?.2:1.4,n=Math.ceil(3-(stT-T0));txt('¡LLEGASTE!',W/2,44,'#f2b632','center',12);txt('PREPARATE PARA LA FOTO',W/2,66,'#f4ecdc','center',8);txt('QUE VA A SALIR EN EL VIDEO DE TU STORY',W/2,80,'#f4ecdc','center',6);txt('MIRÁ A LA CÁMARA Y SONREÍ',W/2,94,'#58b04a','center',6);if(stT>=T0&&n>=1&&n<=3)txt(String(n),W/2,112,'#f2b632','center',28)}
 function drawOverlay(bl){lastBl=bl;const ph=S==='photo'&&(window.__stage||1)===1,on=ph||((S==='result'||S==='over')&&result&&(window.__stage||1)===1);if(!on){if(ov.style.display!=='none')ov.style.display='none';return}
  const r=cv.getBoundingClientRect(),d=Math.min(3,window.devicePixelRatio||1),w=Math.round(r.width*d),h=Math.round(r.height*d),key=[r.left,r.top,r.width,r.height,d].join();
  if(key!==ovKey){ovKey=key;ov.width=w;ov.height=h;Object.assign(ov.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})}
